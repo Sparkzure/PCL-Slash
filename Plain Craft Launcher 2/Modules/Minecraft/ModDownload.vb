@@ -478,9 +478,6 @@ Public Module ModDownload
         End Try
     End Sub
 
-    ''' <summary>
-    ''' 拆出 OptiFine 对 NeoForge 的兼容信息。
-    ''' </summary>
     Private Sub SetRequiredNeoForgeVersion(Entry As DlOptiFineListEntry)
         If Entry.RequiredForgeVersion.StartsWithF("Neo") Then
             Entry.RequiredNeoForgeVersion = Entry.RequiredForgeVersion.AfterFirst("Neo")
