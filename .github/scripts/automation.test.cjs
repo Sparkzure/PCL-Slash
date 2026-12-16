@@ -122,9 +122,12 @@ test('commit policy exempts baseline and ancestors, but rejects later invalid co
 });
 function apiFixture(t, existing, publishDuringUpload = false, tag = 'v1.2.3-beta.1') {
   const directory = fixture(t);
-  const archive = `PCL-Slash-${tag}-${releasePlan(tag).configuration}-windows.zip`;
+  const base = `PCL-Slash-${tag}-${releasePlan(tag).configuration}-windows`;
+  const archive = `${base}.zip`;
+  const exeChecksum = `${base}.exe.sha256`;
   fs.writeFileSync(path.join(directory, archive), 'zip');
   fs.writeFileSync(path.join(directory, `${archive}.sha256`), 'hash');
+  fs.writeFileSync(path.join(directory, exeChecksum), 'exe hash');
   fs.writeFileSync(path.join(directory, 'CHANGELOG.md'), 'complete notes');
   fs.writeFileSync(path.join(directory, 'draft-body.md'), 'generated notes');
   const calls = [];
@@ -135,16 +138,17 @@ function apiFixture(t, existing, publishDuringUpload = false, tag = 'v1.2.3-beta
     return { data: {} };
   }]));
   const github = { rest: { repos: api }, paginate: async method => method === api.listReleases ? (existing ? [existing] : []) : [{ id: 7, name: archive }] };
-  return { directory, archive, calls, github, context: { repo: { owner: 'sparkzure', repo: 'PCL-Slash' } }, core: { info() {} }, tag };
+  return { directory, archive, exeChecksum, calls, github, context: { repo: { owner: 'sparkzure', repo: 'PCL-Slash' } }, core: { info() {} }, tag };
 }
-test('new releases are always drafts with release packages and full changelog', async t => {
+test('new releases are always drafts with release package, both checksums and changelog', async t => {
   const fixture = apiFixture(t);
   await updateDraft(fixture);
   const create = fixture.calls.find(([method]) => method === 'createRelease')[1];
   assert.equal(create.draft, true);
   assert.equal(create.prerelease, true);
   assert.equal(create.body, 'generated notes');
-  assert.deepEqual(fixture.calls.filter(([m]) => m === 'uploadReleaseAsset').map(([, args]) => args.name).sort(), ['CHANGELOG.md', fixture.archive, `${fixture.archive}.sha256`].sort());
+  assert.deepEqual(fixture.calls.filter(([m]) => m === 'uploadReleaseAsset').map(([, args]) => args.name).sort(),
+    [fixture.archive, `${fixture.archive}.sha256`, fixture.exeChecksum, 'CHANGELOG.md'].sort());
 });
 test('stable releases use normal Release drafts with Release packages', async t => {
   const fixture = apiFixture(t, null, false, 'v1.2.3');
@@ -169,9 +173,13 @@ test('published releases and drafts published during a rerun are untouched', asy
     assert.ok(!fixture.calls.some(([m]) => ['createRelease', 'uploadReleaseAsset', 'deleteReleaseAsset'].includes(m)));
   }
 });
-test('missing packages fail before creating a draft', async t => {
-  const fixture = apiFixture(t);
-  fs.unlinkSync(path.join(fixture.directory, fixture.archive));
-  await assert.rejects(updateDraft(fixture), /缺少 Snapshot/);
-  assert.equal(fixture.calls.length, 0);
+test('missing release files fail before creating a draft', async t => {
+  for (const name of ['archive', 'archiveChecksum', 'exeChecksum', 'changelog', 'draftBody']) {
+    const fixture = apiFixture(t);
+    const file = { archive: fixture.archive, archiveChecksum: `${fixture.archive}.sha256`,
+      exeChecksum: fixture.exeChecksum, changelog: 'CHANGELOG.md', draftBody: 'draft-body.md' }[name];
+    fs.unlinkSync(path.join(fixture.directory, file));
+    await assert.rejects(updateDraft(fixture), /缺少 Snapshot/);
+    assert.equal(fixture.calls.length, 0);
+  }
 });

@@ -76,21 +76,29 @@ jobs:
       - name: Verify PCL2 migration
         shell: powershell
         run: ./tests/verify-pcl2-migration.ps1
-      - name: Package and checksum
+      - name: Prepare build artifacts
         shell: pwsh
         env:
           CONFIGURATION: ${{ matrix.configuration }}
+          RELEASE_BUILD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = 'Plain Craft Launcher 2/bin/Plain Craft Launcher Slash.exe'
           if (-not (Test-Path -LiteralPath $exe)) { throw 'Build output is missing' }
           New-Item -ItemType Directory -Path dist -Force | Out-Null
           $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { $env:GITHUB_SHA.Substring(0, 7) }
-          $archive = "dist/PCL-Slash-$version-$env:CONFIGURATION-windows.zip"
-          Compress-Archive -LiteralPath $exe, 'README.md', 'LICENCE' -DestinationPath $archive
-          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          $checksum = "$hash  $([IO.Path]::GetFileName($archive))"
-          [IO.File]::WriteAllText("$archive.sha256", $checksum + "`n", [Text.UTF8Encoding]::new($false))
+          $baseName = "PCL-Slash-$version-$env:CONFIGURATION-windows"
+          if ($env:RELEASE_BUILD -eq 'true') {
+            $exeName = [IO.Path]::GetFileName($exe)
+            Copy-Item -LiteralPath $exe -Destination "dist/$exeName"
+            $exeHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+            [IO.File]::WriteAllText("dist/$baseName.exe.sha256", "$exeHash  $exeName`n", [Text.UTF8Encoding]::new($false))
+          } else {
+            $archive = "dist/$baseName.zip"
+            Compress-Archive -LiteralPath $exe, 'README.md', 'LICENCE' -DestinationPath $archive
+            $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            [IO.File]::WriteAllText("$archive.sha256", "$hash  $([IO.Path]::GetFileName($archive))`n", [Text.UTF8Encoding]::new($false))
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: PCL-Slash-${{ matrix.configuration }}
@@ -124,6 +132,28 @@ jobs:
           script: |
             const { generateNotes } = require('./.github/scripts/release-notes.cjs');
             await generateNotes({ github, context, core });
+      - name: Package release and checksum
+        shell: bash
+        env:
+          CONFIGURATION: ${{ needs.automation-tests.outputs.configuration }}
+        run: |
+          set -euo pipefail
+          base="PCL-Slash-${RELEASE_TAG}-${CONFIGURATION}-windows"
+          archive="release-assets/${base}.zip"
+          zip -j "$archive" "release-assets/Plain Craft Launcher Slash.exe" USER_AGREEMENT.md
+          entries=$(unzip -Z1 "$archive" | sort)
+          expected=$(printf '%s\n' 'Plain Craft Launcher Slash.exe' USER_AGREEMENT.md | sort)
+          if [ "$entries" != "$expected" ]; then
+            echo "压缩包内容不符合预期：$entries" >&2
+            exit 1
+          fi
+          expected_hash=$(sha256sum "release-assets/Plain Craft Launcher Slash.exe" | awk '{print $1}')
+          if ! grep -Fxq "$expected_hash  Plain Craft Launcher Slash.exe" "release-assets/${base}.exe.sha256"; then
+            echo "构建产物的 exe 校验值不一致" >&2
+            exit 1
+          fi
+          hash=$(sha256sum "$archive" | awk '{print $1}')
+          printf '%s  %s\n' "$hash" "${base}.zip" > "${archive}.sha256"
       - name: Create draft and attach packages
         uses: actions/github-script@v9
         with:

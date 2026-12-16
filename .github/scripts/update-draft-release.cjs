@@ -11,9 +11,12 @@ module.exports = async function updateDraft({ github, context, core, directory =
     core.info(`${tag} 已发布，跳过所有修改。`);
     return release;
   }
-  const archive = `PCL-Slash-${tag}-${plan.configuration}-windows.zip`;
-  const files = [archive, `${archive}.sha256`, 'CHANGELOG.md'];
-  if (files.some(name => !fs.existsSync(path.join(directory, name)))) throw new Error(`缺少 ${plan.configuration} 安装压缩包、校验文件或变更记录，拒绝创建空草稿。`);
+  const base = `PCL-Slash-${tag}-${plan.configuration}-windows`;
+  const archive = `${base}.zip`;
+  const files = [archive, `${archive}.sha256`, `${base}.exe.sha256`, 'CHANGELOG.md'];
+  if ([...files, 'draft-body.md'].some(name => !fs.existsSync(path.join(directory, name)))) {
+    throw new Error(`缺少 ${plan.configuration} 发布压缩包、校验文件、变更记录或发布说明，拒绝创建空草稿。`);
+  }
   if (!release) {
     ({ data: release } = await github.rest.repos.createRelease({ owner, repo, tag_name: tag,
       name: `PCL-Slash ${tag}`, body: fs.readFileSync(path.join(directory, 'draft-body.md'), 'utf8'),
