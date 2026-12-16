@@ -200,7 +200,7 @@ Public Class CustomEvent
                             Dim Location = ActualPaths(0), WorkingDir = ActualPaths(1)
                             Logger.Info($"打开类自定义事件实际路径：{Location}，工作目录：{WorkingDir}")
                             '执行
-                            If Not EventSafetyConfirm("即将执行：" & Location & If(Args.Length >= 2, " " & Arg1, "")) Then Return
+                            If Not SafetyConfirm("即将执行：" & Location & If(Args.Length >= 2, " " & Arg1, "")) Then Return
                             Dim Info As New ProcessStartInfo With {
                                 .Arguments = If(Args.Length >= 2, Arg1, ""),
                                 .FileName = Location,
@@ -224,8 +224,7 @@ Public Class CustomEvent
                     End If
                     RunInUi(
                     Sub()
-                        If McLaunchStart(New McLaunchOptions With
-                                {.ServerIp = If(Args.Length >= 2, Args(1), Nothing), .Instance = New McInstance(Arg0)}) Then
+                        If McLaunchStart(New McLaunchOptions With {.ServerIp = If(Args.Length >= 2, Args(1), Nothing), .Instance = New McInstance(Arg0)}) Then
                             Hint($"正在启动 {Arg0}……")
                         End If
                     End Sub)
@@ -309,7 +308,7 @@ Public Class CustomEvent
                         MyMsgBox("EventData 必须为以 http:// 或 https:// 开头的网址。" & vbCrLf & "PCL-Slash 不支持其他乱七八糟的下载协议。", "事件执行失败")
                         Return
                     End If
-                    If Not EventSafetyConfirm("即将从该网址下载文件：" & vbCrLf & Arg0) Then Return
+                    If Not SafetyConfirm("即将从该网址下载文件：" & vbCrLf & Arg0) Then Return
                     RunInUi(
                     Sub()
                         Try
@@ -397,9 +396,9 @@ Public Class CustomEvent
     ''' <summary>
     ''' 弹出安全确认弹窗。返回是否继续执行。
     ''' </summary>
-    Private Shared Function EventSafetyConfirm(Message As String) As Boolean
+    Public Shared Function SafetyConfirm(Message As String) As Boolean
         If Settings.Get(Of Boolean)("HintCustomCommand") Then Return True
-        Select Case MyMsgBox(Message & vbCrLf & "请在确认没有安全隐患后再继续。", "执行确认", "继续", "继续且今后不再要求确认", "取消")
+        Select Case MyMsgBox(Message & vbCrLf & "请确认该操作没有安全隐患。", "执行确认", "继续", "继续且今后不再要求确认", "取消")
             Case 1
                 Return True
             Case 2

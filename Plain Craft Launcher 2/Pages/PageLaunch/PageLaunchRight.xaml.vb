@@ -56,6 +56,14 @@ Public Class PageLaunchRight
         </local:MyCard>"
 
     ''' <summary>
+    ''' 刷新主页替换标记。
+    ''' </summary>
+    Public Sub RefreshReplaceArguments()
+        LoadedContentHash = Nothing
+        If FrmMain.PageCurrent.Page = FormMain.PageType.Launch Then Refresh()
+    End Sub
+
+    ''' <summary>
     ''' 刷新主页。
     ''' </summary>
     Private Sub Refresh() Handles Me.Loaded
@@ -168,12 +176,6 @@ Public Class PageLaunchRight
         Else
             FrmMain.PageChange(FormMain.PageType.Launch)
         End If
-    End Sub
-
-    Public Sub RefreshReplaceArguments()
-        If FrmMain.PageCurrent.Page <> FormMain.PageType.Launch Then Return
-        LoadedContentHash = Nothing
-        Refresh()
     End Sub
 
     ''' <summary>
