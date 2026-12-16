@@ -37,7 +37,7 @@ function fixture(eventName = 'workflow_dispatch') {
   const result = prepare(base, assembly, 'snapshot', '2.14.1.0-snapshot.1');
   const repository = { default_branch: 'main', full_name: 'sparkzure/PCL-Slash' };
   const pr = { number: 5, merged: true, base: { ref: 'main' },
-    head: { ref: `codex/release/${result.tag}`, repo: { full_name: repository.full_name } },
+    head: { ref: `version/${result.tag}`, repo: { full_name: repository.full_name } },
     user: { login: 'release-bot[bot]' }, merge_commit_sha: 'merged', html_url: 'https://example.invalid/pr/5' };
   const state = { calls: [], refs: {}, pulls: [], pr, files: Object.keys(result.files).map(filename => ({ filename, status: 'modified' })),
     contents: { before: { [BASE]: base, [ASSEMBLY]: assembly }, merged: { ...result.files } } };
@@ -74,7 +74,7 @@ test('dispatch creates exactly the version files and a reviewable PR, without a 
   await run(args);
   assert.deepEqual(state.calls.map(([method]) => method), ['tree', 'commit', 'ref', 'pr']);
   assert.deepEqual(state.calls[0][1].tree.map(item => item.path).sort(), Object.keys(result.files).sort());
-  assert.equal(state.calls[2][1].ref, `refs/heads/codex/release/${result.tag}`);
+  assert.equal(state.calls[2][1].ref, `refs/heads/version/${result.tag}`);
   assert.match(state.calls[3][1].title, /^chore\(release\): /);
 });
 
@@ -83,13 +83,13 @@ test('dispatch reuses an existing same-version bot PR and blocks competing versi
   state.pulls = [state.pr];
   await run(args);
   assert.equal(state.calls.length, 0);
-  state.pr.head.ref = 'codex/release/v2.14.2';
+  state.pr.head.ref = 'version/v2.14.2';
   await assert.rejects(run(args), /已有待合并/);
 });
 
 test('dispatch recovers a branch left behind by a failed PR creation without overwriting it', async () => {
   const { state, args, result } = fixture();
-  state.refs[`heads/codex/release/${result.tag}`] = { object: { sha: 'orphan' } };
+  state.refs[`heads/version/${result.tag}`] = { object: { sha: 'orphan' } };
   await run(args);
   assert.deepEqual(state.calls.map(([method]) => method), ['tree', 'pr']);
 });
@@ -99,7 +99,7 @@ test('dispatch rejects non-default branch, existing tag/branch and an untagged p
     const { state, args, result } = fixture();
     if (kind === 'branch') args.context.ref = 'refs/heads/other';
     if (kind === 'tag') state.refs[`tags/${result.tag}`] = {};
-    if (kind === 'head') state.refs[`heads/codex/release/${result.tag}`] = { object: { sha: 'unrelated' } };
+    if (kind === 'head') state.refs[`heads/version/${result.tag}`] = { object: { sha: 'unrelated' } };
     if (kind === 'untagged') state.contents.before[MANIFEST] = JSON.stringify({ tag: 'v2.14.0' });
     await assert.rejects(run(args));
     assert.ok(!state.calls.some(([method]) => ['ref', 'commit', 'pr'].includes(method)));

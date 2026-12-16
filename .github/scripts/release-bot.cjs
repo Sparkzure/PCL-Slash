@@ -4,7 +4,7 @@ const BASE = 'Plain Craft Launcher 2/Modules/Base/ModBase.vb';
 const ASSEMBLY = 'Plain Craft Launcher 2/My Project/AssemblyInfo.vb';
 const MANIFEST = '.github/release-bot.json';
 const FILES = [BASE, ASSEMBLY, MANIFEST];
-const PREFIX = 'codex/release/';
+const PREFIX = 'version/';
 
 function codes(base) {
   const match = base.match(/#If RELEASE Then\r?\n[ \t]*Public Const VersionCode As Integer = (\d+)[^\r\n]*\r?\n#Else\r?\n[ \t]*Public Const VersionCode As Integer = (\d+)[^\r\n]*\r?\n#End If/);

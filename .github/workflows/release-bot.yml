@@ -28,7 +28,7 @@ jobs:
       github.repository == 'sparkzure/PCL-Slash' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.pull_request.merged == true &&
-        startsWith(github.event.pull_request.head.ref, 'codex/release/')))
+        startsWith(github.event.pull_request.head.ref, 'version/')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
