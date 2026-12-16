@@ -114,7 +114,7 @@ public sealed class DownloadMirrorFixtureServer : IDisposable {
     $server = [DownloadMirrorFixtureServer]::new()
     Set-Setting ToolDownloadMinecraftMirrorCustom ([string]$server.Root)
     $net = $assembly.GetType('PCL.ModNet')
-    $body = $net.GetMethod('NetRequestByClient').Invoke($null, @('https://bmclapi2.bangbang93.com/mc/game/version_manifest.json?test=1', $null, $null, $null, '*/*', 5000, $null, $true, [Text.Encoding]::UTF8, $false, $false))
+    $body = $net.GetMethod('NetRequestByClient').Invoke($null, @('https://bmclapi2.bangbang93.com/mc/game/version_manifest.json?test=1', $null, $null, $null, '*/*', 5000, $null, $true, [Text.Encoding]::UTF8, $false, $false, $null))
     Assert (($body | ConvertFrom-Json).mirror) 'Version-list request did not reach the custom mirror'
     $target = Join-Path $testRoot 'small-file.json'
     $net.GetMethod('NetDownloadByClient').Invoke($null, @('https://bmclapi2.bangbang93.com/maven/test.json', [string]$target, $false))
