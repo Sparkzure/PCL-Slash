@@ -7,16 +7,23 @@
 <p align="center">第三方 PCL 分支 · Minecraft Java 版启动器</p>
 
 <p align="center">
+  <a href="https://github.com/Sparkzure/PCL-Slash/stargazers">
+    <img src="https://shieldcn.dev/github/stars/Sparkzure/PCL-Slash.svg?label=Stars&amp;logo=lu:Star&amp;logoColor=fff&amp;variant=default&amp;size=sm&amp;color=27272a" alt="Stars · GitHub 星标" />
+  </a>
   <a href="https://github.com/Sparkzure/PCL-Slash/issues">
-    <img src="https://img.shields.io/github/issues/Sparkzure/PCL-Slash?style=flat-square&amp;logo=github&amp;label=Issues&amp;color=0969da" alt="Issues · 问题反馈" />
+    <img src="https://shieldcn.dev/github/issues/Sparkzure/PCL-Slash.svg?label=Issues&amp;variant=default&amp;size=sm&amp;color=0969da" alt="Issues · 问题反馈" />
   </a>
   <a href="https://github.com/Sparkzure/PCL-Slash/pulls">
-    <img src="https://img.shields.io/github/issues-pr/Sparkzure/PCL-Slash?style=flat-square&amp;logo=github&amp;label=Pull%20Requests&amp;color=8250df" alt="Pull Requests · 参与贡献" />
+    <img src="https://shieldcn.dev/github/prs/Sparkzure/PCL-Slash.svg?label=Pull%20Requests&amp;variant=default&amp;size=sm&amp;color=8250df" alt="Pull Requests · 参与贡献" />
   </a>
   <a href="https://qm.qq.com/q/feRfwrD1AI">
-    <img src="https://img.shields.io/badge/QQ-%E4%BA%A4%E6%B5%81%E7%BE%A4-12b7f5?style=flat-square&amp;logo=qq&amp;logoColor=white" alt="QQ 交流群" />
+    <img src="https://shieldcn.dev/badge/QQ-Group-12b7f5.svg?logo=qq&amp;logoColor=fff&amp;variant=default&amp;size=sm" alt="QQ Group" />
+  </a>
+  <a href="https://cnb.cool/Sparkzure/PCL-Slash/">
+    <img src="https://shieldcn.dev/badge/CNB-Releases_Mirror-ff7d00.svg?variant=default&amp;size=sm" alt="CNB · Releases Mirror" />
   </a>
 </p>
+
 
 ## 项目介绍
 
