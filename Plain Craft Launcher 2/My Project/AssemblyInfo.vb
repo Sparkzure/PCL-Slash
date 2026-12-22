@@ -55,4 +55,4 @@ Imports System.Runtime.InteropServices
 <Assembly: AssemblyFileVersion("2.14.1.2")>
 <Assembly: NeutralResourcesLanguage("")>
 
-<Assembly: AssemblyInformationalVersion("2.14.1.2-beta.1")>
+<Assembly: AssemblyInformationalVersion("2.14.1.2-beta.2")>
