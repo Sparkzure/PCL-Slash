@@ -43,7 +43,8 @@ Public Class PageSetupLauncher
     End Sub
     Private Sub RefreshLauncherUpdateSourceUi()
         If PanLauncherUpdateCustomSource Is Nothing Then Return
-        PanLauncherUpdateCustomSource.Visibility = If(ComboLauncherUpdateSource.SelectedIndex = 2, Visibility.Visible, Visibility.Collapsed)
+        Dim SelectedItem = TryCast(ComboLauncherUpdateSource.SelectedItem, DependencyObject)
+        PanLauncherUpdateCustomSource.Visibility = If(SettingService.GetValue(SelectedItem) = "2", Visibility.Visible, Visibility.Collapsed)
     End Sub
 
     Private Sub BtnSystemUpdate_Click(sender As Object, e As EventArgs) Handles BtnSystemUpdate.Click

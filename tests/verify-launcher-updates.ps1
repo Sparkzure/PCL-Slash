@@ -12,9 +12,9 @@ try {
     $module = $assembly.GetType('PCL.ModLauncherUpdate')
     $flags = [Reflection.BindingFlags]'Static, Public, NonPublic'
     $compare = $module.GetMethod('CompareLauncherVersions', $flags)
-    $select = $module.GetMethod('FindLatestLauncherRelease', $flags)
+    $select = $module.GetMethod('FindLatestLauncherTag', $flags)
     $channel = $module.GetMethod('GetLauncherUpdateChannel', $flags)
-    $parse = $module.GetMethod('ParseLauncherReleases', $flags)
+    $parse = $module.GetMethod('ParseLauncherTags', $flags)
     $cases = @(
         @('v2.14.1', '2.14.1.0', 0),
         @('v2.14.10', '2.14.9.0', 1),
@@ -44,33 +44,32 @@ try {
         if ($channel.Invoke($null, @($case[0], $case[1])) -ne $case[2]) { throw 'Wrong channel derived from the current version' }
     }
     $fixtures = @(
-        @{ tag_name = 'v2.14.1.0'; draft = $false; prerelease = $false; published_at = '2026-10-30T00:00:00Z' },
-        @{ tag_name = 'v2.14.2.0-snapshot.10'; draft = $false; prerelease = $true; published_at = '2026-10-31T00:00:00Z' },
-        @{ tag_name = 'v2.14.2.0-snapshot.2'; draft = $false; prerelease = $false; published_at = '2026-10-31T00:00:00Z' },
-        @{ tag_name = 'v2.14.3.0-beta.10'; draft = $false; prerelease = $true; published_at = '2026-10-31T00:00:00Z' },
-        @{ tag_name = 'v2.14.3.0-beta.2'; draft = $false; prerelease = $true; published_at = '2026-10-31T00:00:00Z' },
-        @{ tag_name = 'v2.14.4.0-rc.1'; draft = $false; prerelease = $true; published_at = '2026-10-31T00:00:00Z' },
-        @{ tag_name = 'v99.0.0'; draft = $true; prerelease = $false; published_at = '2026-10-31T00:00:00Z' },
-        @{ tag_name = 'v98.0.0'; draft = $false; prerelease = $false; published_at = $null },
-        @{ tag_name = 'invalid'; draft = $false; prerelease = $false; published_at = '2026-10-31T00:00:00Z' },
-        @{ tag_name = 'v97.0.0' }
+        @{ name = 'v2.14.1.0' },
+        @{ name = 'v2.14.2.0-snapshot.10' },
+        @{ name = 'v2.14.2.0-snapshot.2' },
+        @{ name = 'v2.14.3.0-beta.10' },
+        @{ name = 'v2.14.3.0-beta.2' },
+        @{ name = 'v2.14.4.0-rc.1' },
+        @{ name = 'invalid' },
+        # 旧 Releases 返回字段不参与检查。
+        @{ tag_name = 'v99.0.0' }
     )
     $json = [string](ConvertTo-Json -InputObject $fixtures -Depth 5)
-    $releases = $parse.Invoke($null, @($json))
-    $stable = $select.Invoke($null, @($releases, 'release'))
-    $snapshot = $select.Invoke($null, @($releases, 'snapshot'))
-    $beta = $select.Invoke($null, @($releases, 'beta'))
-    $rc = $select.Invoke($null, @($releases, 'rc'))
-    if ($stable['tag_name'].ToString() -ne 'v2.14.1.0') { throw 'Stable channel includes a draft, prerelease or malformed release' }
-    if ($snapshot['tag_name'].ToString() -ne 'v2.14.2.0-snapshot.10') { throw 'Snapshot channel chose the wrong version' }
-    if ($beta['tag_name'].ToString() -ne 'v2.14.3.0-beta.10') { throw 'Beta channel mixed in another prerelease channel or sorted its sequence incorrectly' }
-    if ($rc['tag_name'].ToString() -ne 'v2.14.4.0-rc.1') { throw 'RC channel chose the wrong version' }
-    $stableRelease = $parse.Invoke($null, @('[{"tag_name":"v2.14.5.0","draft":false,"prerelease":false,"published_at":"2026-10-31T00:00:00Z"}]'))
+    $tags = $parse.Invoke($null, @($json))
+    $stable = $select.Invoke($null, @($tags, 'release'))
+    $snapshot = $select.Invoke($null, @($tags, 'snapshot'))
+    $beta = $select.Invoke($null, @($tags, 'beta'))
+    $rc = $select.Invoke($null, @($tags, 'rc'))
+    if ($stable['name'].ToString() -ne 'v2.14.1.0') { throw 'Stable channel includes a prerelease, malformed tag or non-tag object' }
+    if ($snapshot['name'].ToString() -ne 'v2.14.2.0-snapshot.10') { throw 'Snapshot channel chose the wrong version' }
+    if ($beta['name'].ToString() -ne 'v2.14.3.0-beta.10') { throw 'Beta channel mixed in another prerelease channel or sorted its sequence incorrectly' }
+    if ($rc['name'].ToString() -ne 'v2.14.4.0-rc.1') { throw 'RC channel chose the wrong version' }
+    $stableRelease = $parse.Invoke($null, @('[{"name":"v2.14.5.0"}]'))
     foreach ($name in @('release', 'beta', 'snapshot', 'rc')) {
-        if ($select.Invoke($null, @($stableRelease, $name))['tag_name'].ToString() -ne 'v2.14.5.0') { throw "Channel $name cannot receive a stable release" }
+        if ($select.Invoke($null, @($stableRelease, $name))['name'].ToString() -ne 'v2.14.5.0') { throw "Channel $name cannot receive a stable release" }
     }
-    $singleRelease = $parse.Invoke($null, @('{"tag_name":"v2.14.5.0","draft":false,"prerelease":false,"published_at":"2026-10-31T00:00:00Z"}'))
-    if ($singleRelease.Count -ne 1 -or $select.Invoke($null, @($singleRelease, 'release'))['tag_name'].ToString() -ne 'v2.14.5.0') { throw 'Single release response was not parsed correctly' }
+    $singleRelease = $parse.Invoke($null, @('{"name":"v2.14.5.0"}'))
+    if ($singleRelease.Count -ne 1 -or $select.Invoke($null, @($singleRelease, 'release'))['name'].ToString() -ne 'v2.14.5.0') { throw 'Single tag response was not parsed correctly' }
     foreach ($invalid in @('null', 'true', '123', '"invalid"')) {
         $accepted = $false
         try { $parse.Invoke($null, @($invalid)); $accepted = $true }
@@ -79,13 +78,13 @@ try {
             while ($cause.InnerException) { $cause = $cause.InnerException }
             if ($cause -isnot [ArgumentException]) { throw }
         }
-        if ($accepted) { throw 'Invalid release response was accepted' }
+        if ($accepted) { throw 'Invalid tag response was accepted' }
     }
-    $onlySnapshot = $parse.Invoke($null, @('[{"tag_name":"v99.0.0-snapshot.1","draft":false,"prerelease":true,"published_at":"2026-10-31T00:00:00Z"}]'))
-    $onlyBeta = $parse.Invoke($null, @('[{"tag_name":"v99.0.0-beta.1","draft":false,"prerelease":true,"published_at":"2026-10-31T00:00:00Z"}]'))
+    $onlySnapshot = $parse.Invoke($null, @('[{"name":"v99.0.0-snapshot.1"}]'))
+    $onlyBeta = $parse.Invoke($null, @('[{"name":"v99.0.0-beta.1"}]'))
     if ($null -ne $select.Invoke($null, @($onlySnapshot, 'beta')) -or $null -ne $select.Invoke($null, @($onlyBeta, 'snapshot'))) { throw 'Beta and Snapshot are not isolated' }
     $empty = $parse.Invoke($null, @('[]'))
-    if ($null -ne $select.Invoke($null, @($empty, 'snapshot'))) { throw 'Empty release list produced a version' }
+    if ($null -ne $select.Invoke($null, @($empty, 'snapshot'))) { throw 'Empty tag list produced a version' }
     $latest = $module.GetField('LatestReleaseTag', $flags)
     $status = $module.GetMethod('IsLauncherLatestRelease')
     if ($null -ne $status.Invoke($null, @())) { throw 'Unknown update state was reported as current' }
@@ -99,25 +98,27 @@ try {
         if ($entries.ContainsKey($removed)) { throw "Announcement state remains: $removed" }
     }
     if ($null -ne $assembly.GetType('PCL.FormMain').GetMethod('ShowUpdateLog', [Reflection.BindingFlags]'Instance, Public, NonPublic')) { throw 'Launcher changelog popup remains' }
-    if ($entries['SystemLauncherUpdateSource'].DefaultValue -ne 0 -or $entries['SystemLauncherUpdateCustomSource'].DefaultValue -ne '' -or $entries['HintLauncherReleaseTag'].DefaultValue -ne '') { throw 'Update source or notification defaults are incorrect' }
-    $url = $module.GetMethod('GetLauncherReleaseApiUrl', $flags)
-    $official = 'https://api.github.com/repos/sparkzure/PCL-Slash/releases'
-    $customUrl = 'https://exmple.com/repos/sparkzure/PCL-Slash/releases?per_page=100'
+    if ($entries['SystemLauncherUpdateSource'].DefaultValue -ne 3 -or $entries['SystemLauncherUpdateCustomSource'].DefaultValue -ne '' -or $entries['HintLauncherReleaseTag'].DefaultValue -ne '') { throw 'Update source or notification defaults are incorrect' }
+    $url = $module.GetMethod('GetLauncherTagsApiUrl', $flags)
+    $official = 'https://api.github.com/repos/sparkzure/PCL-Slash/tags?per_page=100'
+    $customUrl = 'https://exmple.com/repos/sparkzure/PCL-Slash/tags?per_page=100'
+    $cnbUrl = 'https://api.cnb.cool/sparkzure/PCL-Slash/-/git/tags?page_size=100'
     foreach ($case in @(
-        @('release', 0, '', ($official + '/latest')),
-        @('beta', 0, 'ignored', ($official + '?per_page=100')),
-        @('snapshot', 1, '', ('https://gh-proxy.com/' + $official + '?per_page=100')),
-        @('release', 2, " $customUrl ", $customUrl),
-        @('snapshot', 2, $customUrl, $customUrl),
-        @('rc', 2, 'http://localhost:8080/releases.json?channel=rc', 'http://localhost:8080/releases.json?channel=rc'),
-        @('beta', 2, ('https://exmple.com/' + $official + '?per_page=100'), ('https://exmple.com/' + $official + '?per_page=100')),
-        @('release', 2, ($official + '/latest'), ($official + '/latest'))
+        @(0, '', $official),
+        @(0, 'ignored', $official),
+        @(1, '', ('https://gh-proxy.com/' + $official)),
+        @(2, " $customUrl ", $customUrl),
+        @(2, 'http://localhost:8080/tags.json?channel=rc', 'http://localhost:8080/tags.json?channel=rc'),
+        @(2, ('https://exmple.com/' + $official), ('https://exmple.com/' + $official)),
+        @(3, '', $cnbUrl),
+        @(3, 'ignored', $cnbUrl)
     )) {
-        if ($url.Invoke($null, @($case[0], $case[1], $case[2])) -cne $case[3]) { throw 'Wrong GitHub update source URL' }
+        if ($url.Invoke($null, @($case[0], $case[1])) -cne $case[2]) { throw 'Wrong launcher update source URL' }
     }
+    if ($module.GetField('LauncherCnbTagsUrl').GetRawConstantValue() -ne 'https://api.cnb.cool/sparkzure/PCL-Slash/-/git/tags') { throw 'CNB tags preset URL is incorrect' }
     foreach ($invalid in @('', 'not-a-url', 'file:///C:/test', 'ftp://exmple.com/', 'https://user:password@exmple.com/', 'https://exmple.com/#fragment', 'https://exmple.com/releases with spaces', 'https://exmple.com/{url}')) {
         $accepted = $false
-        try { $url.Invoke($null, @('release', 2, $invalid)); $accepted = $true }
+        try { $url.Invoke($null, @(2, $invalid)); $accepted = $true }
         catch {
             $cause = $_.Exception
             while ($cause.InnerException) { $cause = $cause.InnerException }
@@ -165,15 +166,22 @@ try {
     $source = $page.FindName('ComboLauncherUpdateSource')
     $customPanel = $page.FindName('PanLauncherUpdateCustomSource')
     $custom = $page.FindName('TextLauncherUpdateCustomSource')
-    if ($null -eq $source -or $source.Items.Count -ne 3 -or $null -eq $custom) { throw 'Mirror source controls are missing' }
+    if ($null -eq $source -or $source.Items.Count -ne 4 -or $null -eq $custom) { throw 'Mirror source controls are missing' }
+    if ($source.Items[0].Content -cne 'CNB 镜像源' -or $source.Items[1].Content -cne 'GitHub 官方源') { throw 'Update source order is incorrect' }
+    $getSettingValue = $assembly.GetType('PCL.SettingService').GetMethod('GetValue')
+    if ($getSettingValue.Invoke($null, @($source.Items[0])) -ne '3' -or $getSettingValue.Invoke($null, @($source.Items[3])) -ne '2') { throw 'Update source setting values are incorrect' }
     $page.Reload()
     if ($source.SelectedIndex -ne 0 -or $customPanel.Visibility.ToString() -ne 'Collapsed') { throw 'Default source selection is incorrect' }
     $source.SelectedIndex = 1
-    if ($customPanel.Visibility.ToString() -ne 'Collapsed') { throw 'Custom source field is visible for the preset mirror' }
+    $page.Reload()
+    if ($source.SelectedIndex -ne 1 -or $customPanel.Visibility.ToString() -ne 'Collapsed') { throw 'GitHub source selection did not persist' }
     $source.SelectedIndex = 2
+    if ($customPanel.Visibility.ToString() -ne 'Collapsed') { throw 'Custom source field is visible for the mirror preset' }
+    $source.SelectedIndex = 3
+    if ($customPanel.Visibility.ToString() -ne 'Visible') { throw 'Custom source field is not visible for the custom source' }
     $custom.Text = $customUrl
     $page.Reload()
-    if ($source.SelectedIndex -ne 2 -or $custom.Text -cne $customUrl -or $customPanel.Visibility.ToString() -ne 'Visible') { throw 'Custom source selection or address did not persist' }
+    if ($source.SelectedIndex -ne 3 -or $custom.Text -cne $customUrl -or $customPanel.Visibility.ToString() -ne 'Visible') { throw 'Custom source selection or address did not persist' }
     if ($custom.HintText -cne $customUrl) { throw 'Custom source hint must show a complete example URL' }
     if ($custom.ValidateRules[0].Validate('file:///test') -eq '' -or $custom.ValidateRules[0].Validate($custom.Text) -ne '') { throw 'Custom update source input validation is incorrect' }
     if ($PreviewPath) {
@@ -191,8 +199,10 @@ try {
     foreach ($old in @('UpdateCheckByButton', 'UpdateRestart', 'UpdateReplace', 'DownloadLatestPCL')) {
         if ($null -ne $assembly.GetType('PCL.ModSecret').GetMethod($old, $flags)) { throw "Legacy updater entry point remains: $old" }
     }
-    if ($module.GetField('LauncherReleasesUrl').GetRawConstantValue() -ne 'https://github.com/sparkzure/PCL-Slash/releases') { throw 'Update URL is not the upstream releases page' }
-    Write-Output 'PASS: release channels, new-version notification deduplication, mirror URLs and settings; changelog popup remains removed.'
+    $cnbToken = $assembly.GetType('PCL.ModSecret').GetField('CnbTagsToken', $flags)
+    if ($null -eq $cnbToken -or $cnbToken.FieldType -ne [string]) { throw 'CNB Tags token placeholder is missing' }
+    if ($module.GetField('LauncherReleasesUrl').GetRawConstantValue() -ne 'https://slash.lecyn.cn/') { throw 'Update URL is not the download page' }
+    Write-Output 'PASS: release channels, new-version notification deduplication, GitHub/CNB source URLs and settings; changelog popup remains removed.'
 } finally {
     $application.Shutdown()
     [AppDomain]::CurrentDomain.SetData('APPBASE', $oldBase)

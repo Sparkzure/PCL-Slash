@@ -30,7 +30,7 @@ Public Class Settings
         New Setting("SystemDebugSkipCopy", False, Source:=Sources.Registry),
         New Setting("SystemLauncherUpdateNotify", True),
         New Setting("HintLauncherReleaseTag", ""),
-        New Setting("SystemLauncherUpdateSource", 0),
+        New Setting("SystemLauncherUpdateSource", 3),
         New Setting("SystemLauncherUpdateCustomSource", ""),
         New Setting("CacheDrops", "", Source:=Sources.Registry),
         New Setting("CacheConfig", 0, Source:=Sources.Registry),
