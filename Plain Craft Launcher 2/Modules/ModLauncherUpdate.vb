@@ -2,7 +2,8 @@ Imports System.Text.RegularExpressions
 
 '只读取发布信息和打开网页，程序更新由用户手动完成。
 Public Module ModLauncherUpdate
-    Public Const LauncherReleasesUrl As String = SourceRepository & "/releases"
+    Public Const LauncherReleasesUrl As String = "https://slash.lecyn.cn/"
+    Public Const LauncherCnbTagsUrl As String = "https://api.cnb.cool/sparkzure/PCL-Slash/-/git/tags"
     Private LatestReleaseTag As String
     Private ReadOnly ReleaseLock As New Object
 
@@ -12,8 +13,8 @@ Public Module ModLauncherUpdate
     '仅显示版本号和手动更新说明，不展示更新日志。
     Public Sub ShowLauncherUpdateDialog(Optional NewVersion As String = Nothing)
         Dim Message = If(String.IsNullOrEmpty(NewVersion), "", $"发现新版本：{NewVersion}{vbCrLf}{vbCrLf}") &
-            $"请前往 Releases 页面自行下载新版，解压后退出启动器，将新版 EXE 替换当前的 {LauncherFileName}，再重新打开即可完成更新。{vbCrLf}{vbCrLf}请保留原有的 PCL 文件夹和游戏文件夹，以继续使用已有设置与游戏。"
-        If MyMsgBox(Message, "启动器更新", "前往 Releases", "取消") = 1 Then OpenWebsite(LauncherReleasesUrl)
+            $"请前往下载页面自行下载新版本，解压后退出启动器，将新版 EXE 替换当前的 {LauncherFileName}，再重新打开即可完成更新。{vbCrLf}{vbCrLf}请保留原有的 PCL 文件夹和游戏文件夹，以继续使用已有设置与游戏。"
+        If MyMsgBox(Message, "启动器更新", "前往下载", "取消") = 1 Then OpenWebsite(LauncherReleasesUrl)
     End Sub
 
     Private Sub CheckLauncherReleases()
@@ -24,17 +25,24 @@ Public Module ModLauncherUpdate
         HintLauncherUpdateStatus("正在获取……")
         Try
             Dim Channel = GetLauncherUpdateChannel(VersionBaseName, BuildType = BuildTypes.Release)
-            Dim ApiUrl = GetLauncherReleaseApiUrl(Channel, Settings.Get(Of Integer)("SystemLauncherUpdateSource"),
-                Settings.Get(Of String)("SystemLauncherUpdateCustomSource"))
-            Dim Response = NetRequestByClient(ApiUrl, Accept:="application/vnd.github+json", Timeout:=15000,
-                Headers:={{"X-GitHub-Api-Version", "2022-11-28"}}, RequireJson:=True)
-            Dim Releases = ParseLauncherReleases(Response)
-            Dim Latest = FindLatestLauncherRelease(Releases, Channel)
+            Dim Source = Settings.Get(Of Integer)("SystemLauncherUpdateSource")
+            Dim ApiUrl = GetLauncherTagsApiUrl(Source, Settings.Get(Of String)("SystemLauncherUpdateCustomSource"))
+            Dim Response As String
+            If Source = 3 Then
+                If String.IsNullOrWhiteSpace(CnbTagsToken) Then Throw New InvalidOperationException("未配置 CNB Tags 访问令牌。")
+                Response = NetRequestByClient(ApiUrl, Accept:="application/vnd.cnb.api+json", Timeout:=15000,
+                    Headers:={{"Authorization", "Bearer " & CnbTagsToken}}, RequireJson:=True)
+            Else
+                Response = NetRequestByClient(ApiUrl, Accept:="application/vnd.github+json", Timeout:=15000,
+                    Headers:={{"X-GitHub-Api-Version", "2022-11-28"}}, RequireJson:=True)
+            End If
+            Dim Tags = ParseLauncherTags(Response)
+            Dim Latest = FindLatestLauncherTag(Tags, Channel)
             If Latest Is Nothing Then
                 HintLauncherUpdateStatus("暂无可用发布")
                 Return
             End If
-            ApplyLauncherReleaseStatus(Latest("tag_name").ToString())
+            ApplyLauncherReleaseStatus(Latest("name").ToString())
         Catch ex As Exception
             '网络错误、API 限流或尚无正式发布时，不影响启动，也不误报为最新版。
             If TypeOf ex Is HttpRequestCodeException AndAlso CType(ex, HttpRequestCodeException).StatusCode = Net.HttpStatusCode.NotFound Then
@@ -42,15 +50,15 @@ Public Module ModLauncherUpdate
             Else
                 HintLauncherUpdateStatus("获取失败", HintType.Red)
             End If
-            Logger.Warn(ex, "获取 GitHub Releases 更新通知失败")
+            Logger.Warn(ex, "获取启动器更新标签失败")
         End Try
     End Sub
 
-    Friend Function ParseLauncherReleases(Response As String) As JArray
+    Friend Function ParseLauncherTags(Response As String) As JArray
         Dim Data = JToken.Parse(Response)
         If TypeOf Data Is JArray Then Return DirectCast(Data, JArray)
         If TypeOf Data Is JObject Then Return New JArray(Data)
-        Throw New ArgumentException("更新检查源返回的发布数据格式无效。")
+        Throw New ArgumentException("更新检查源返回的标签数据格式无效。")
     End Function
 
     Friend Sub ApplyLauncherReleaseStatus(Tag As String)
@@ -77,9 +85,8 @@ Public Module ModLauncherUpdate
         Return Comparison.HasValue AndAlso Comparison.Value > 0 AndAlso Settings.Get(Of String)("HintLauncherReleaseTag") <> Tag
     End Function
 
-    Friend Function GetLauncherReleaseApiUrl(Channel As String, Source As Integer, CustomSource As String) As String
-        Dim ApiUrl = SourceRepository.Replace("https://github.com/", "https://api.github.com/repos/") & "/releases"
-        ApiUrl &= If(Channel = "release", "/latest", "?per_page=100")
+    Friend Function GetLauncherTagsApiUrl(Source As Integer, CustomSource As String) As String
+        Dim ApiUrl = SourceRepository.Replace("https://github.com/", "https://api.github.com/repos/") & "/tags?per_page=100"
         Select Case Source
             Case 0
                 Return ApiUrl
@@ -96,6 +103,8 @@ Public Module ModLauncherUpdate
                     Throw New ArgumentException("请填写完整的 HTTP 或 HTTPS 更新检查链接，且不能包含用户名、密码、片段标记或占位符。")
                 End If
                 Return Address
+            Case 3
+                Return LauncherCnbTagsUrl & "?page_size=100"
             Case Else
                 Throw New ArgumentException("未知的启动器更新检查源，请重新选择。")
         End Select
@@ -103,7 +112,7 @@ Public Module ModLauncherUpdate
 
     Friend Function ValidateLauncherUpdateCustomSource(Address As String) As String
         Try
-            GetLauncherReleaseApiUrl("release", 2, Address)
+            GetLauncherTagsApiUrl(2, Address)
             Return ""
         Catch ex As ArgumentException
             Return ex.Message
@@ -138,22 +147,14 @@ Public Module ModLauncherUpdate
         Return Version.Substring(Dash + 1).Split("."c)(0).ToLowerInvariant()
     End Function
 
-    Friend Function FindLatestLauncherRelease(Releases As JArray, Channel As String) As JObject
+    Friend Function FindLatestLauncherTag(Tags As JArray, Channel As String) As JObject
         Dim Latest As JObject = Nothing
-        For Each Entry In Releases.OfType(Of JObject)()
-            Dim Draft, Prerelease As Boolean
-            If Not Boolean.TryParse(Entry("draft")?.ToString(), Draft) OrElse Draft Then Continue For
-            If Not Boolean.TryParse(Entry("prerelease")?.ToString(), Prerelease) Then Continue For
-            If Entry("published_at") Is Nothing OrElse Entry("published_at").Type = JTokenType.Null Then Continue For
-            Dim Tag = Entry("tag_name")?.ToString()
+        For Each Entry In Tags.OfType(Of JObject)()
+            Dim Tag = Entry("name")?.ToString()
             Dim TagChannel = GetLauncherTagChannel(Tag)
             If TagChannel Is Nothing Then Continue For
-            If TagChannel = "release" Then
-                If Prerelease Then Continue For
-            ElseIf TagChannel <> Channel Then
-                Continue For
-            End If
-            If Latest Is Nothing OrElse CompareLauncherVersions(Tag, Latest("tag_name").ToString()).Value > 0 Then Latest = Entry
+            If TagChannel <> "release" AndAlso TagChannel <> Channel Then Continue For
+            If Latest Is Nothing OrElse CompareLauncherVersions(Tag, Latest("name").ToString()).Value > 0 Then Latest = Entry
         Next
         Return Latest
     End Function

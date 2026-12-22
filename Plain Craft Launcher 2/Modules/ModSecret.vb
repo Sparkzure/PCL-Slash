@@ -10,6 +10,8 @@ Friend Module ModSecret
     Public OAuthClientId As String = If(Environment.GetEnvironmentVariable("PCL_MS_CLIENT_ID"), "")
     'CurseForge API Key
     Public CurseForgeAPIKey As String = If(Environment.GetEnvironmentVariable("PCL_CURSEFORGE_API_KEY"), "")
+    'CNB API Token 用于检查CNB镜像源 Tags
+    Public CnbTagsToken As String = If(Environment.GetEnvironmentVariable("CNB_TAGS_TOKEN"), "")
 
 #Region "网络鉴权"
 

@@ -3,7 +3,10 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $encoding = [Text.UTF8Encoding]::new($false)
 $secretPath = Join-Path $repoRoot 'Plain Craft Launcher 2/Modules/ModSecret.vb'
 $content = [IO.File]::ReadAllText($secretPath)
-foreach ($pair in @(@('OAuthClientId', 'PCL_MS_CLIENT_ID', $env:BUILD_CLIENT_ID), @('CurseForgeAPIKey', 'PCL_CURSEFORGE_API_KEY', $env:BUILD_CURSEFORGE_API_KEY))) {
+foreach ($pair in @(
+        @('OAuthClientId', 'PCL_MS_CLIENT_ID', $env:BUILD_CLIENT_ID),
+        @('CurseForgeAPIKey', 'PCL_CURSEFORGE_API_KEY', $env:BUILD_CURSEFORGE_API_KEY),
+        @('CnbTagsToken', 'CNB_TAGS_TOKEN', $env:BUILD_CNB_TAGS_TOKEN))) {
     $old = 'Public ' + $pair[0] + ' As String = If(Environment.GetEnvironmentVariable("' + $pair[1] + '"), "")'
     if (-not $content.Contains($old)) { throw "Missing build placeholder: $($pair[0])" }
     if ($pair[2]) {
