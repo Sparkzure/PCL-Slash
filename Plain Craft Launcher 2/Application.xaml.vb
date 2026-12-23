@@ -84,6 +84,7 @@ Public Class Application
             Try
                 DirectoryUtils.Create(Paths.Base & "PCL\Pictures\")
                 DirectoryUtils.Create(Paths.Base & "PCL\Musics\")
+                DirectoryUtils.Create(Paths.Base & "PCL\Video\")
                 CheckPermissionWithException(Paths.Base & "PCL\")
             Catch ex As Exception
                 MsgBox($"PCL-Slash 没有对当前文件夹的权限（{Paths.Base}PCL\），请尝试：" & vbCrLf &

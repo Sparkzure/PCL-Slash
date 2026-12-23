@@ -79,6 +79,7 @@ Public Class FormMain
         UpdateBackgroundAndTitleBar()
         PageSetupUI.HiddenRefresh()
         PageSetupUI.BackgroundRefresh(False, True)
+        ModVideoBack.VideoRefresh(False, True)
         MusicRefreshPlay(False, True)
         '扩展按钮
         BtnExtraDownload.ShowCheck = AddressOf BtnExtraDownload_ShowCheck
@@ -255,6 +256,7 @@ Public Class FormMain
         '关闭
         RunInUiWait(
         Sub()
+            ModVideoBack.VideoClose()
             IsHitTestVisible = False
             If PanBack.RenderTransform Is Nothing Then
                 Dim TransformPos As New TranslateTransform(0, 0)

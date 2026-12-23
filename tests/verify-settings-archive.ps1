@@ -60,6 +60,8 @@ try {
     Set-Setting 'UiMusicVolume' 321
     Set-Setting 'UiLogoText' 'archive-fixture'
     Set-Setting 'UiLauncherLogo' $false
+    Set-Setting 'UiVideoAudio' $true
+    Set-Setting 'UiVideoVolume' 250
     Set-Setting 'UiThemeSelected' 'cang-green'
     Set-Setting 'UiThemeDarkMode' $true
     Set-Setting 'LaunchArgumentJavaSelect' 'Z:\fixture\java.exe'
@@ -70,14 +72,14 @@ try {
     Set-Setting 'ToolMinigameCompleted' '["fixture-completion"]'
     $portable.GetMethod('SetValue').Invoke($null, @('CustomEventfixture', "line1`nline2:with=characters"))
     $portable.GetMethod('SetValue').Invoke($null, @('UnknownRawSecret', 'must-not-leak'))
-    foreach ($name in @('Logo.png', 'Custom.xaml', 'CustomSkin.png', 'Pictures\nested\background.png', 'Musics\track.ogg')) { Write-Fixture $name ('fixture:' + $name) }
+    foreach ($name in @('Logo.png', 'Custom.xaml', 'CustomSkin.png', 'Pictures\nested\background.png', 'Musics\track.ogg', 'Video\clip.mp4')) { Write-Fixture $name ('fixture:' + $name) }
     foreach ($name in @('Log1.txt', 'Cache\tokens.json', 'Temp\private.txt', 'versions\sample\PCL\Setup.ini')) { Write-Fixture $name 'must-not-leak' }
 
     $export = Join-Path $testRoot 'export.zip'
     $archive.GetMethod('ExportArchive').Invoke($null, @([string]$export))
     $zip = [IO.Compression.ZipFile]::OpenRead($export)
     try {
-        Assert ($zip.Entries.Count -eq 6) 'Export included files outside the supported resource list'
+        Assert ($zip.Entries.Count -eq 7) 'Export included files outside the supported resource list'
         $reader = [IO.StreamReader]::new($zip.GetEntry('settings.json').Open())
         try { $manifestText = $reader.ReadToEnd() } finally { $reader.Dispose() }
         Assert (-not ($manifestText -match 'dpapi:v1:|synthetic-account-token|synthetic-password|fixture-unlock|fixture-completion|must-not-leak')) 'Export leaked excluded data'
@@ -89,6 +91,8 @@ try {
     } finally { $zip.Dispose() }
     Assert ($manifest.settings.ToolDownloadThread -eq '23') 'Portable setting was not exported'
     Assert ($manifest.settings.UiMusicVolume -eq '321') 'Normal setting was not exported'
+    Assert ($manifest.settings.UiVideoAudio -eq 'True') 'Video audio setting was not exported'
+    Assert ($manifest.settings.UiVideoVolume -eq '250') 'Video volume setting was not exported'
     Assert ($manifest.settings.UiThemeSelected -ceq 'cang-green' -and $manifest.settings.UiThemeDarkMode -eq 'True') 'Theme and dark mode were not exported independently'
     foreach ($key in @('LaunchArgumentJavaSelect', 'LaunchArgumentJavaAll', 'CacheJavaListVersion', 'LaunchFolders', 'LaunchFolderSelect')) {
         Assert ($null -eq $manifest.settings.PSObject.Properties[$key]) "Machine-specific path was exported: $key"
@@ -98,21 +102,24 @@ try {
     # Even a modified archive cannot overwrite account, encrypted or instance settings.
     foreach ($key in @('CacheMsV2Access', 'UiThemeUnlocked', 'LoginType', 'VersionRamCustom', 'FutureSetting', 'LaunchArgumentJavaSelect', 'LaunchArgumentJavaAll', 'CacheJavaListVersion', 'LaunchFolders', 'LaunchFolderSelect')) { $manifest.settings | Add-Member -NotePropertyName $key -NotePropertyValue 'malicious-injection' }
     $injected = Join-Path $testRoot 'injected.zip'
-    New-TestZip $injected ($manifest | ConvertTo-Json -Depth 10) @{'assets/Logo.png'='restored-logo'; 'assets/Pictures/nested/background.png'='restored-background'}
+    New-TestZip $injected ($manifest | ConvertTo-Json -Depth 10) @{'assets/Logo.png'='restored-logo'; 'assets/Pictures/nested/background.png'='restored-background'; 'assets/Video/clip.mp4'='restored-video'}
     Set-Setting 'ToolDownloadThread' 17
     Set-Setting 'UiMusicVolume' 500
     Set-Setting 'UiLogoText' 'changed'
     Set-Setting 'UiLauncherLogo' $true
+    Set-Setting 'UiVideoAudio' $false
+    Set-Setting 'UiVideoVolume' 500
     Set-Setting 'UiThemeSelected' 'totoro-blue'
     Set-Setting 'UiThemeDarkMode' $false
     Set-Setting 'CacheMsV2Access' 'newer-local-account'
     Set-Setting 'LaunchArgumentJavaSelect' 'X:\current-machine\java.exe'
     $encryptedBefore = [IO.File]::ReadAllText($portablePath) | ConvertFrom-Json
     Write-Fixture 'Pictures\keep.png' 'keep-existing-resource'
+    Write-Fixture 'Video\keep.mp4' 'keep-existing-video'
     $package = $archive.GetMethod('PrepareImport').Invoke($null, @([string]$injected))
     try {
         Assert ($package.SkippedCount -eq 10) 'Unsupported settings were not counted and ignored'
-        Assert ($package.AssetCount -eq 2) 'Import resource count is incorrect'
+        Assert ($package.AssetCount -eq 3) 'Import resource count is incorrect'
         $package.Apply()
         $failed = $false
         try { $package.Apply() } catch { $failed = $true }
@@ -122,9 +129,13 @@ try {
     Assert ((Get-Setting 'UiMusicVolume') -eq 321) 'Normal settings cache was not refreshed'
     Assert ((Get-Setting 'UiLogoText') -ceq 'archive-fixture') 'String setting did not round-trip'
     Assert ((Get-Setting 'UiLauncherLogo') -eq $false) 'Boolean setting did not round-trip'
+    Assert ((Get-Setting 'UiVideoAudio') -eq $true) 'Video audio setting did not round-trip'
+    Assert ((Get-Setting 'UiVideoVolume') -eq 250) 'Video volume setting did not round-trip'
     Assert ((Get-Setting 'UiThemeSelected') -ceq 'cang-green' -and (Get-Setting 'UiThemeDarkMode') -eq $true) 'Theme and dark mode did not round-trip independently'
     Assert ([IO.File]::ReadAllText((Join-Path $dataRoot 'Logo.png')) -ceq 'restored-logo') 'Resource was not restored'
     Assert ([IO.File]::ReadAllText((Join-Path $dataRoot 'Pictures\keep.png')) -ceq 'keep-existing-resource') 'Import removed an unrelated resource'
+    Assert ([IO.File]::ReadAllText((Join-Path $dataRoot 'Video\clip.mp4')) -ceq 'restored-video') 'Video resource was not restored'
+    Assert ([IO.File]::ReadAllText((Join-Path $dataRoot 'Video\keep.mp4')) -ceq 'keep-existing-video') 'Import removed an unrelated video resource'
     $encryptedAfter = [IO.File]::ReadAllText($portablePath) | ConvertFrom-Json
     foreach ($entry in $entries.Values | Where-Object { $_.Encrypted }) {
         Assert ($encryptedAfter.($entry.Key) -ceq $encryptedBefore.($entry.Key)) "Encrypted local setting changed: $($entry.Key)"
@@ -147,7 +158,7 @@ try {
         Assert ([IO.File]::ReadAllText($portablePath) -ceq $beforePortable) 'Failed import did not roll back portable settings'
     } finally { $locked.Dispose(); $package.Dispose() }
 
-    foreach ($name in @('assets/../escape.txt', 'assets/Pictures/../../escape.txt', 'assets/Pictures/CON.png', 'assets/Pictures/trailing.', 'assets\Pictures\escape.txt', '/absolute.txt', 'PCL/Portable.json')) {
+    foreach ($name in @('assets/../escape.txt', 'assets/Pictures/../../escape.txt', 'assets/Pictures/CON.png', 'assets/Pictures/trailing.', 'assets\Pictures\escape.txt', 'assets/Video/../../escape.mp4', '/absolute.txt', 'PCL/Portable.json')) {
         $path = Join-Path $testRoot ([Guid]::NewGuid().ToString('N') + '.zip')
         New-TestZip $path $manifestText @{$name='bad'}
         Assert-Rejected $path "Unsafe ZIP path accepted: $name"

@@ -5,7 +5,7 @@ Imports System.Globalization
 Public NotInheritable Class LauncherSettingsArchive
     Public Shared Property IsRunning As Boolean
     Public Const ScopeDescription As String =
-        "支持：普通全局设置、自定义主页变量、背景图、音乐、自定义主页、标题图、离线皮肤，以及游戏实例的 Mod、配置、脚本、材质和光影。" & vbCrLf &
+        "支持：普通全局设置、自定义主页变量、背景图、背景视频、音乐、自定义主页、标题图、离线皮肤，以及游戏实例的 Mod、配置、脚本、材质和光影。" & vbCrLf &
         "游戏实例按整合包导出，不打包 Minecraft 本体、libraries、assets、Java、存档、日志和缓存，也不保存 Java 路径。" & vbCrLf &
         "账号、密码、登录令牌、主题解锁记录等所有加密配置不参与导入导出。实例导入新目录，保留现有实例和本机 Java 选择。游戏运行资源需联网补全；Mod Loader 实例首次启动先安装组件，完成后再次点击启动。"
     Private Const ManifestName As String = "settings.json"
@@ -35,7 +35,8 @@ Public NotInheritable Class LauncherSettingsArchive
     Private Shared Function IsAsset(Name As String) As Boolean
         Return {"Logo.png", "Custom.xaml", "CustomSkin.png"}.Contains(Name, StringComparer.OrdinalIgnoreCase) OrElse
             Name.StartsWith("Pictures/", StringComparison.OrdinalIgnoreCase) OrElse
-            Name.StartsWith("Musics/", StringComparison.OrdinalIgnoreCase)
+            Name.StartsWith("Musics/", StringComparison.OrdinalIgnoreCase) OrElse
+            Name.StartsWith("Video/", StringComparison.OrdinalIgnoreCase)
     End Function
 
     Friend Shared Sub ValidateName(Name As String)
@@ -63,7 +64,7 @@ Public NotInheritable Class LauncherSettingsArchive
     Private Shared Function GetAssetFiles() As List(Of String)
         Dim Root = Paths.Base & "PCL\"
         Dim Result As New List(Of String)
-        For Each Name In {"Logo.png", "Custom.xaml", "CustomSkin.png", "Pictures", "Musics"}
+        For Each Name In {"Logo.png", "Custom.xaml", "CustomSkin.png", "Pictures", "Musics", "Video"}
             CollectFiles(Path.Combine(Root, Name), Result)
         Next
         Return Result
@@ -131,7 +132,7 @@ Public NotInheritable Class LauncherSettingsArchive
                         Using Input = New FileStream(Asset, FileMode.Open, FileAccess.Read, FileShare.Read),
                               Stream = Archive.CreateEntry("assets/" & Name, CompressionLevel.Optimal).Open()
                             Total += Input.Length
-                            If Total > MaxBytes Then Throw New IOException("配置和资源总大小超过 2 GB，请减少背景图或音乐后再导出。")
+                            If Total > MaxBytes Then Throw New IOException("配置和资源总大小超过 2 GB，请减少背景图、视频或音乐后再导出。")
                             Input.CopyTo(Stream)
                         End Using
                     Next
@@ -166,7 +167,7 @@ Public NotInheritable Class LauncherSettingsArchive
                     ElseIf System.Text.RegularExpressions.Regex.IsMatch(Name, "^instances/[0-9]{4,}\.mrpack$") AndAlso Not IsDirectory Then
                         '实例包在读取清单后单独校验全部内部路径和展开大小。
                     ElseIf Not Name.StartsWith("assets/", StringComparison.Ordinal) OrElse
-                           Not (IsAsset(Name.Substring(7)) OrElse (IsDirectory AndAlso {"assets/", "assets/Pictures/", "assets/Musics/"}.Contains(Name))) Then
+                           Not (IsAsset(Name.Substring(7)) OrElse (IsDirectory AndAlso {"assets/", "assets/Pictures/", "assets/Musics/", "assets/Video/"}.Contains(Name))) Then
                         Throw New InvalidDataException("压缩包包含支持范围外的文件：" & Name)
                     End If
                     If Entry.Length < 0 OrElse Entry.Length > MaxBytes - Total Then Throw New InvalidDataException("压缩包展开后超过 2 GB。")

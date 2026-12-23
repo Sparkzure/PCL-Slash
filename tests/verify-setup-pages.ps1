@@ -89,6 +89,51 @@ try {
     Assert ($read.Invoke($null, @('SystemLauncherUpdateNotify', $null)) -eq $false) 'Game reset changed launcher setting'
     Assert ($read.Invoke($null, @('SystemDebugAnim', $null)) -eq 15) 'Game reset changed debug setting'
     $setupUI = [Activator]::CreateInstance($assembly.GetType('PCL.PageSetupUI'))
+    foreach ($name in @('CardVideo', 'CheckVideoAudio', 'PanVideoVolume', 'SliderVideoVolume', 'BtnVideoOpen', 'BtnVideoRefresh', 'BtnVideoClear')) {
+        Assert ($null -ne $setupUI.FindName($name)) "Missing video background control: $name"
+    }
+    $setupCards = @($setupUI.FindName('PanMain').Children)
+    $backgroundCard = $setupUI.FindName('CardBackground')
+    $videoCard = $setupUI.FindName('CardVideo')
+    $musicCard = $setupUI.FindName('CardMusic')
+    Assert ($setupCards.IndexOf($videoCard) -eq $setupCards.IndexOf($backgroundCard) + 1 -and
+            $setupCards.IndexOf($musicCard) -eq $setupCards.IndexOf($videoCard) + 1) 'Video background card is not between picture and music cards'
+    Assert ($read.Invoke($null, @('UiVideoAudio', $null)) -eq $false) 'Video audio does not default to disabled'
+    Assert ($read.Invoke($null, @('UiVideoVolume', $null)) -eq 500) 'Video volume does not default to 50%'
+    $videoVolume = $setupUI.FindName('PanVideoVolume')
+    $videoVolumeSlider = $setupUI.FindName('SliderVideoVolume')
+    $videoAudioCheck = $setupUI.FindName('CheckVideoAudio')
+    Assert ([object]::ReferenceEquals($videoAudioCheck.Parent, $videoVolume.Parent) -and
+            [Windows.Controls.Grid]::GetColumn($videoAudioCheck) -eq 0 -and
+            [Windows.Controls.Grid]::GetColumn($videoVolume) -eq 1) 'Video volume slider is not alongside the audio checkbox'
+    Assert ($videoVolume.Visibility.ToString() -eq 'Collapsed' -and $videoVolumeSlider.MaxValue -eq 1000) 'Video volume slider is not collapsed by default or has the wrong range'
+    $entries['UiVideoAudio'].Set($true, $null)
+    $setupUI.VideoAudioRefreshUI()
+    Assert ($videoVolume.Visibility.ToString() -eq 'Visible') 'Video volume slider is hidden while video audio is enabled'
+    $setupUI.MusicRefreshUI()
+    Assert (-not $musicCard.IsEnabled -and -not $musicCard.IsHitTestVisible -and $musicCard.Opacity -lt 1) 'Video audio did not disable and dim background music'
+    $reset.Invoke($null, @($setupUI.FindName('CheckVideoAudio')))
+    Assert ($read.Invoke($null, @('UiVideoAudio', $null)) -eq $false) 'Video audio reset failed'
+    $setupUI.VideoAudioRefreshUI()
+    Assert ($videoVolume.Visibility.ToString() -eq 'Collapsed') 'Video volume slider remains visible after video audio is disabled'
+    $setupUI.MusicRefreshUI()
+    Assert ($musicCard.IsEnabled -and $musicCard.IsHitTestVisible -and $musicCard.Opacity -eq 1) 'Background music did not recover after disabling video audio'
+    $entries['UiVideoVolume'].Set(250, $null)
+    $reset.Invoke($null, @($videoVolumeSlider))
+    Assert ($read.Invoke($null, @('UiVideoVolume', $null)) -eq 500) 'Video volume reset failed'
+    $videoRoot = Join-Path $testRoot 'PCL\Video'
+    [IO.Directory]::CreateDirectory((Join-Path $videoRoot 'nested')) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $videoRoot 'clip.MP4'), '')
+    [IO.File]::WriteAllText((Join-Path $videoRoot 'note.txt'), '')
+    [IO.File]::WriteAllText((Join-Path $videoRoot 'nested\clip.WMV'), '')
+    $videoModule = $assembly.GetType('PCL.ModVideoBack')
+    $videoFiles = @($videoModule.GetMethod('EnumerateVideoFiles').Invoke($null, @()))
+    Assert ($videoFiles.Count -eq 2 -and
+            (@($videoFiles | ForEach-Object { [IO.Path]::GetFileName($_) } | Sort-Object) -join ',') -ceq 'clip.MP4,clip.WMV') 'Video scan did not recurse with supported extensions only'
+    $setupUI.VideoRefreshUI($videoFiles.Count)
+    Assert ($setupUI.FindName('BtnVideoClear').Visibility.ToString() -eq 'Visible') 'Video clear button is hidden when videos exist'
+    $setupUI.VideoRefreshUI(0)
+    Assert ($setupUI.FindName('BtnVideoClear').Visibility.ToString() -eq 'Collapsed') 'Video clear button remains visible without videos'
     foreach ($name in @('Download', 'Launcher', 'Game')) {
         Assert ($null -ne $setupUI.FindName('CheckHiddenSetup' + $name)) "Missing visibility toggle: $name"
     }

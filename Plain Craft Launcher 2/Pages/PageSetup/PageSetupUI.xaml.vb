@@ -40,6 +40,8 @@ Public Class PageSetupUI
             If Settings.Get(Of Integer)("UiCustomPreset") <> 0 Then Settings.Reset("UiCustomPreset")
             SettingService.RefreshSettings(Me)
             BackgroundRefresh(False, False)
+            ModVideoBack.VideoRefresh(False, False)
+            VideoAudioRefreshUI()
 
             '标题栏
             CheckLogoLeft.Visibility = If(RadioLogoType0.Checked, Visibility.Visible, Visibility.Collapsed)
@@ -151,6 +153,35 @@ Public Class PageSetupUI
         End Try
     End Sub
 
+    '背景视频
+    Private Sub BtnVideoOpen_Click(sender As Object, e As EventArgs) Handles BtnVideoOpen.Click
+        OpenExplorer(Paths.Base & "PCL\Video\")
+    End Sub
+    Private Sub BtnVideoRefresh_Click(sender As Object, e As EventArgs) Handles BtnVideoRefresh.Click
+        ModVideoBack.VideoRefresh(True, True)
+    End Sub
+    Public Sub VideoRefreshUI(Count As Integer)
+        If CardVideo Is Nothing Then Return
+        If Count > 0 Then
+            CardVideo.Title = "背景视频（" & Count & " 个）"
+            BtnVideoClear.Visibility = Visibility.Visible
+        Else
+            CardVideo.Title = "背景视频"
+            BtnVideoClear.Visibility = Visibility.Collapsed
+        End If
+        CardVideo.TriggerForceResize()
+    End Sub
+    Public Sub VideoAudioRefreshUI()
+        If PanVideoVolume Is Nothing Then Return
+        PanVideoVolume.Visibility = If(Settings.Get(Of Boolean)("UiVideoAudio"), Visibility.Visible, Visibility.Collapsed)
+        CardVideo.TriggerForceResize()
+    End Sub
+    Private Sub BtnVideoClear_Click(sender As Object, e As EventArgs) Handles BtnVideoClear.Click
+        If MyMsgBox("即将删除背景视频文件夹中的所有文件。" & vbCrLf & "此操作不可撤销，是否确定？", "警告",, "取消", IsWarn:=True) = 1 Then
+            If ModVideoBack.VideoClear() Then Hint("背景视频已清空！", HintType.Green)
+        End If
+    End Sub
+
     '顶部栏
     Private Sub BtnLogoChange_Click(sender As Object, e As EventArgs) Handles BtnLogoChange.Click
         Dim FileName As String = Dialogs.SelectFile("选择图片", False, filter:={({"png", "jpg", "jpeg", "gif", "webp"}, "常用图片文件")}).FirstOrDefault()
@@ -222,14 +253,20 @@ Refresh:
 
     '背景音乐
     Private Sub BtnMusicOpen_Click(sender As Object, e As EventArgs) Handles BtnMusicOpen.Click
+        If ModMusic.MusicIsSuppressedByVideo() Then Return
         OpenExplorer(Paths.Base & "PCL\Musics\")
     End Sub
     Private Sub BtnMusicRefresh_Click(sender As Object, e As EventArgs) Handles BtnMusicRefresh.Click
+        If ModMusic.MusicIsSuppressedByVideo() Then Return
         MusicRefreshPlay(True)
     End Sub
     Public Sub MusicRefreshUI()
         If PanBackgroundOpacity Is Nothing Then Return
-        If MusicAllList.Any Then
+        Dim Suppressed = ModMusic.MusicIsSuppressedByVideo()
+        CardMusic.IsEnabled = Not Suppressed
+        CardMusic.IsHitTestVisible = Not Suppressed
+        CardMusic.Opacity = If(Suppressed, 0.5, 1)
+        If MusicAllList IsNot Nothing AndAlso MusicAllList.Any Then
             PanMusicVolume.Visibility = Visibility.Visible
             PanMusicDetail.Visibility = Visibility.Visible
             BtnMusicClear.Visibility = Visibility.Visible
@@ -245,6 +282,7 @@ Refresh:
         CardMusic.TriggerForceResize()
     End Sub
     Private Sub BtnMusicClear_Click(sender As Object, e As EventArgs) Handles BtnMusicClear.Click
+        If ModMusic.MusicIsSuppressedByVideo() Then Return
         If MyMsgBox("即将删除背景音乐文件夹中的所有文件。" & vbCrLf & "此操作不可撤销，是否确定？", "警告",, "取消", IsWarn:=True) = 1 Then
             RunInThread(
             Sub()
@@ -272,10 +310,12 @@ Refresh:
     End Sub
     Private Sub CheckMusicStart_Change() Handles CheckMusicStart.Change
         If AniControlEnabled <> 0 Then Return
+        If ModMusic.MusicIsSuppressedByVideo() Then Return
         If CheckMusicStart.Checked Then CheckMusicStop.Checked = False
     End Sub
     Private Sub CheckMusicStop_Change() Handles CheckMusicStop.Change
         If AniControlEnabled <> 0 Then Return
+        If ModMusic.MusicIsSuppressedByVideo() Then Return
         If CheckMusicStop.Checked Then CheckMusicStart.Checked = False
     End Sub
 
@@ -604,6 +644,7 @@ Refresh:
     '滑动条
     Private Sub SliderLoad()
         SliderMusicVolume.GetHintText = Function(v) Math.Ceiling(v * 0.1) & "%"
+        SliderVideoVolume.GetHintText = Function(v) Math.Ceiling(v * 0.1) & "%"
         SliderLauncherTransparent.GetHintText = Function(v) Math.Round(40 + v * 0.1) & "%"
         SliderLauncherHue.GetHintText = Function(v) v & "°"
         SliderLauncherSat.GetHintText = Function(v) v & "%"

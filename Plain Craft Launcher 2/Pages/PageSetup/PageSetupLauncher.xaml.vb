@@ -73,12 +73,14 @@ Public Class PageSetupLauncher
             If Not CanTransferSettings("导出") Then Return
             LauncherSettingsArchive.IsRunning = True
             SetMigrationUiBusy(True)
+            ModVideoBack.VideoSuspendForSettingsTransfer()
             BtnSystemSettingExp.Text = "正在导出…"
             Await Task.Run(Sub() LauncherSettingsArchive.ExportArchive(Target))
             MyMsgBox("启动器配置已导出。" & vbCrLf & Target & vbCrLf & vbCrLf & "账号及其他加密配置未包含在压缩包内。", "导出完成")
         Catch ex As Exception
             Logger.Error(ex, "导出启动器配置失败", LogBehavior.Alert)
         Finally
+            ModVideoBack.VideoResumeAfterSettingsTransfer()
             LauncherSettingsArchive.IsRunning = False
             SetMigrationUiBusy(False)
             BtnSystemSettingExp.Text = "导出设置"
@@ -107,6 +109,7 @@ Public Class PageSetupLauncher
             If Not CanTransferSettings() Then Return
             BtnSystemSettingImp.Text = "正在导入…"
             Dim WasMusicPaused = MusicState <> MusicStates.Play
+            ModVideoBack.VideoSuspendForSettingsTransfer()
             Await Task.Run(
                 Sub()
                     Try
@@ -124,6 +127,7 @@ Public Class PageSetupLauncher
         Finally
             Package?.Dispose()
             If Not Completed Then
+                ModVideoBack.VideoResumeAfterSettingsTransfer()
                 LauncherSettingsArchive.IsRunning = False
                 SetMigrationUiBusy(False)
                 BtnSystemSettingImp.Text = "导入设置"

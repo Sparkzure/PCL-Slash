@@ -65,6 +65,13 @@ Public Module ModMusic
 #Region "UI 控制"
 
     ''' <summary>
+    ''' 视频声音开启时，背景音乐功能整体停用。
+    ''' </summary>
+    Public Function MusicIsSuppressedByVideo() As Boolean
+        Return Settings.Get(Of Boolean)("UiVideoAudio")
+    End Function
+
+    ''' <summary>
     ''' 刷新背景音乐按钮 UI 与设置页 UI。
     ''' </summary>
     Private Sub MusicRefreshUI()
@@ -72,6 +79,11 @@ Public Module ModMusic
         Sub()
             Try
 
+                If MusicIsSuppressedByVideo() Then
+                    If FrmMain IsNot Nothing Then FrmMain.BtnExtraMusic.Show = False
+                    If FrmSetupUI IsNot Nothing Then FrmSetupUI.MusicRefreshUI()
+                    Return
+                End If
                 If Not MusicAllList.Any() Then
                     '无背景音乐
                     FrmMain.BtnExtraMusic.Show = False
@@ -112,6 +124,7 @@ Public Module ModMusic
     ''' 让音乐在暂停、播放间切换，并显示提示文本。
     ''' </summary>
     Public Sub MusicControlPause()
+        If MusicIsSuppressedByVideo() Then Return
         If MusicNAudio Is Nothing Then
             Hint("音乐播放尚未开始！", HintType.Red)
         Else
@@ -131,6 +144,7 @@ Public Module ModMusic
     ''' 播放下一曲，并显示提示文本。
     ''' </summary>
     Public Sub MusicControlNext()
+        If MusicIsSuppressedByVideo() Then Return
         If MusicAllList.IsSingle Then
             MusicStartPlay(MusicCurrent)
             Hint("重新播放：" & PathUtils.GetLastPart(MusicCurrent), HintType.Green)
@@ -181,6 +195,11 @@ Public Module ModMusic
     Public Sub MusicRefreshPlay(ShowHint As Boolean, Optional IsFirstLoad As Boolean = False)
         Try
 
+            If MusicIsSuppressedByVideo() Then
+                MusicListInit(True)
+                MusicRefreshUI()
+                Return
+            End If
             MusicListInit(True)
             If Not MusicAllList.Any() Then
                 If MusicNAudio Is Nothing Then
@@ -211,7 +230,7 @@ Public Module ModMusic
     ''' 开始播放音乐。
     ''' </summary>
     Private Sub MusicStartPlay(Address As String, Optional IsFirstLoad As Boolean = False, Optional StartPaused As Boolean = False)
-        If MusicImportSuspended Then Return
+        If MusicImportSuspended OrElse MusicIsSuppressedByVideo() Then Return
         If Address Is Nothing Then Return
         Logger.Info($"播放开始：{Address}")
         MusicCurrent = Address
@@ -224,6 +243,10 @@ Public Module ModMusic
     ''' 暂停音乐播放，返回是否成功切换了状态。
     ''' </summary>
     Public Function MusicPause() As Boolean
+        If MusicIsSuppressedByVideo() Then Return False
+        Return MusicPauseInternal()
+    End Function
+    Private Function MusicPauseInternal() As Boolean
         If MusicState = MusicStates.Play Then
             RunInThread(
             Sub()
@@ -241,7 +264,11 @@ Public Module ModMusic
     ''' 继续音乐播放，返回是否成功切换了状态。
     ''' </summary>
     Public Function MusicResume() As Boolean
-        If MusicState = MusicStates.Play OrElse Not MusicAllList.Any() Then
+        If MusicIsSuppressedByVideo() Then Return False
+        Return MusicResumeInternal()
+    End Function
+    Private Function MusicResumeInternal() As Boolean
+        If MusicState = MusicStates.Play OrElse MusicAllList Is Nothing OrElse Not MusicAllList.Any() Then
             Logger.Info($"无需继续播放，当前状态为 {MusicState}")
             Return False
         Else
@@ -271,6 +298,7 @@ Public Module ModMusic
     ''' 当前播放的音乐地址。
     ''' </summary>
     Private MusicCurrent As String = ""
+    Private MusicWasPlayingBeforeVideoAudio As Boolean
 
     '配置导入前释放音乐文件句柄。
     Private ReadOnly MusicImportGate As New Object
@@ -291,7 +319,59 @@ Public Module ModMusic
         SyncLock MusicImportGate
             MusicImportSuspended = False
         End SyncLock
-        If MusicAllList.Any() AndAlso Not String.IsNullOrEmpty(MusicCurrent) Then MusicStartPlay(MusicCurrent, StartPaused:=WasPaused)
+        If MusicIsSuppressedByVideo() Then
+            MusicRefreshUI()
+            Return
+        End If
+        If MusicAllList IsNot Nothing AndAlso MusicAllList.Any() AndAlso Not String.IsNullOrEmpty(MusicCurrent) Then MusicStartPlay(MusicCurrent, StartPaused:=WasPaused)
+    End Sub
+
+    ''' <summary>
+    ''' 视频声音开关变化时停用或恢复背景音乐功能。
+    ''' </summary>
+    Public Sub MusicHandleVideoAudioChanged(AudioOn As Boolean)
+        Try
+            If AudioOn Then
+                MusicWasPlayingBeforeVideoAudio = MusicState = MusicStates.Play
+                If MusicWasPlayingBeforeVideoAudio Then MusicPauseForVideoAudio()
+            Else
+                Dim ShouldResume = MusicWasPlayingBeforeVideoAudio
+                MusicWasPlayingBeforeVideoAudio = False
+                If MusicNAudio Is Nothing OrElse MusicState = MusicStates.Stop Then
+                    MusicRefreshPlay(False, True)
+                ElseIf ShouldResume Then
+                    MusicResumeForVideoAudio()
+                End If
+            End If
+            MusicRefreshUI()
+        Catch ex As Exception
+            Logger.Error(ex, "切换视频音频时更新背景音乐失败")
+        End Try
+    End Sub
+
+    Private Sub MusicPauseForVideoAudio()
+        Try
+            Logger.Info("视频音频已开启，暂停背景音乐")
+            MusicNAudio?.Pause()
+        Catch ex As Exception
+            Logger.Warn(ex, "暂停背景音乐失败")
+        End Try
+        MusicRefreshUI()
+    End Sub
+
+    Private Sub MusicResumeForVideoAudio()
+        Try
+            Logger.Info("视频音频已关闭，恢复背景音乐")
+            MusicNAudio?.Play()
+        Catch ex As Exception
+            Try
+                MusicNAudio?.Stop()
+                MusicNAudio?.Play()
+            Catch exx As Exception
+                Logger.Warn(exx, "恢复背景音乐失败")
+            End Try
+        End Try
+        MusicRefreshUI()
     End Sub
 
     ''' <summary>
@@ -299,7 +379,7 @@ Public Module ModMusic
     ''' </summary>
     Private Sub MusicLoop(Optional IsFirstLoad As Boolean = False, Optional StartPaused As Boolean = False)
         SyncLock MusicImportGate
-            If MusicImportSuspended Then Return
+            If MusicImportSuspended OrElse MusicIsSuppressedByVideo() Then Return
             Threading.Interlocked.Increment(MusicActiveReaders)
         End SyncLock
         Dim CurrentWave As WaveOutEvent = Nothing

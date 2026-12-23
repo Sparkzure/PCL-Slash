@@ -150,6 +150,36 @@
                     </Grid>
                 </StackPanel>
             </local:MyCard>
+            <local:MyCard x:Name="CardVideo" Margin="0,0,0,15" Title="背景视频">
+                <StackPanel Margin="25,40,25,20">
+                    <Grid Margin="-1,0,0,10" Height="22">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:MyCheckBox x:Name="CheckVideoAudio" local:SettingService.Key="UiVideoAudio" Text="播放视频声音" Height="22" VerticalAlignment="Center"
+                                          ToolTip="开启后播放背景视频的声音，并停用背景音乐。&#13;支持由 Windows 媒体组件解码的视频，推荐使用 H.264/AAC MP4 或 WMV。" />
+                        <Grid x:Name="PanVideoVolume" Grid.Column="1" Visibility="Collapsed" Height="22" Margin="24,0,0,0" VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="音量" Margin="0,0,12,0" />
+                            <local:MySlider x:Name="SliderVideoVolume" local:SettingService.Key="UiVideoVolume" MaxValue="1000" ValueByKey="10" Grid.Column="1" />
+                        </Grid>
+                    </Grid>
+                    <Grid Height="35">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
+                        </Grid.ColumnDefinitions>
+                        <local:MyButton x:Name="BtnVideoOpen" MinWidth="140" Text="打开文件夹" Padding="13,0" Margin="0,0,20,0" ToolTip="将背景视频放到该文件夹，PCL-Slash 将会在每次打开时随机加载其中的一个视频并循环播放"/>
+                        <local:MyButton x:Name="BtnVideoRefresh" MinWidth="140" Text="刷新背景视频" Padding="13,0" Margin="0,0,20,0" ToolTip="随机加载文件夹内的一个背景视频" Grid.Column="1"/>
+                        <local:MyButton x:Name="BtnVideoClear" MinWidth="140" Text="清空背景视频" Visibility="Collapsed" Padding="13,0" Margin="0,0,20,0" ColorType="Red" Grid.Column="2"/>
+                    </Grid>
+                </StackPanel>
+            </local:MyCard>
             <local:MyCard x:Name="CardMusic" Margin="0,0,0,15" Title="背景音乐">
                 <StackPanel Margin="25,42,25,20">
                     <Grid x:Name="PanMusicVolume" Visibility="Collapsed" Height="22" Margin="0,0,0,10">
