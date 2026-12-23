@@ -72,6 +72,7 @@
             <SolidColorBrush x:Key="ColorBrushTitleSelected" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ColorBrushTitleText" Color="#F0FAFF" />
             <SolidColorBrush x:Key="ColorBrushOnAccent" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ColorBrushMonochromeText" Color="#000000" />
             <SolidColorBrush x:Key="ColorBrushHintBlueBackground" Color="#D9ECFF" />
             <SolidColorBrush x:Key="ColorBrushHintBlueBorder" Color="#1172D4" />
             <SolidColorBrush x:Key="ColorBrushHintBlueText" Color="#0F64B8" />

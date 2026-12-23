@@ -262,6 +262,7 @@ Friend Module ModSecret
             {"BackgroundTransparentSidebar", {"#F1FFFFFF", "#F11C2430"}},
             {"TitleSelected", {"#FFFFFF", "#34445B"}},
             {"OnAccent", {"#FFFFFF", "#141B24"}},
+            {"MonochromeText", {"#000000", "#FFFFFF"}},
             {"RedBack", {"#80FBDDDD", "#803F232B"}},
             {"RedLight", {"#FF4C4C", "#FF939C"}},
             {"RedDark", {"#CE2111", "#FF9CA4"}},
