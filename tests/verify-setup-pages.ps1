@@ -89,10 +89,56 @@ try {
     Assert ($read.Invoke($null, @('SystemLauncherUpdateNotify', $null)) -eq $false) 'Game reset changed launcher setting'
     Assert ($read.Invoke($null, @('SystemDebugAnim', $null)) -eq 15) 'Game reset changed debug setting'
     $setupUI = [Activator]::CreateInstance($assembly.GetType('PCL.PageSetupUI'))
+    $setupCards = @($setupUI.FindName('PanMain').Children)
+    $opacityCard = $setupUI.FindName('CardOpacity')
+    $windowOpacitySlider = $setupUI.FindName('SliderWindowOpacity')
+    $cardOpacitySlider = $setupUI.FindName('SliderCardOpacity')
+    $sidebarOpacitySlider = $setupUI.FindName('SliderSidebarOpacity')
+    Assert ($null -ne $opacityCard -and
+            $setupCards.IndexOf($opacityCard) -eq $setupCards.IndexOf($setupUI.FindName('CardLauncher')) + 1) 'Opacity is not an independent card after Basic'
+    Assert ($null -ne $windowOpacitySlider -and $null -ne $cardOpacitySlider -and $null -ne $sidebarOpacitySlider -and
+            $windowOpacitySlider.MaxValue -eq 600 -and $cardOpacitySlider.MaxValue -eq 1000 -and $sidebarOpacitySlider.MaxValue -eq 1000) 'Opacity sliders are missing or have the wrong range'
+    foreach ($slider in @($windowOpacitySlider, $cardOpacitySlider, $sidebarOpacitySlider)) {
+        Assert (@(Get-LogicalDescendants $opacityCard | Where-Object { [object]::ReferenceEquals($_, $slider) }).Count -eq 1) 'An opacity slider is outside the opacity card'
+    }
+    Assert ($read.Invoke($null, @('UiCardOpacity', $null)) -eq 1000) 'Card opacity does not default to fully opaque'
+    Assert ([double]$application.Resources['CardOpacity'] -eq 1) 'Default card opacity resource is wrong'
+    Assert ($read.Invoke($null, @('UiSidebarOpacity', $null)) -eq 1000) 'Sidebar opacity does not default to fully opaque'
+    Assert ([double]$application.Resources['SidebarOpacity'] -eq 1) 'Default sidebar opacity resource is wrong'
+    $testCard = [Activator]::CreateInstance($assembly.GetType('PCL.MyCard'))
+    $sidebarProbe = New-Object Windows.Shapes.Rectangle
+    $sidebarProbe.SetResourceReference([Windows.UIElement]::OpacityProperty, 'SidebarOpacity')
+    $testContent = New-Object Windows.Controls.StackPanel
+    $testContent.Children.Add($testCard) | Out-Null
+    $testContent.Children.Add($sidebarProbe) | Out-Null
+    $testWindow = New-Object Windows.Window
+    $testWindow.WindowStyle = 'None'
+    $testWindow.ShowInTaskbar = $false
+    $testWindow.Left = -10000
+    $testWindow.Top = -10000
+    $testWindow.Width = 10
+    $testWindow.Height = 10
+    $testWindow.Content = $testContent
+    $testWindow.Show()
+    $testWindow.UpdateLayout()
+    $set.Invoke($null, @('UiCardOpacity', 500, $null))
+    Assert ([double]$application.Resources['CardOpacity'] -eq 0.5 -and
+            [Math]::Abs($testCard.Children[1].Opacity - 0.5) -lt 0.0001) 'Card opacity did not update existing card backgrounds'
+    $reset.Invoke($null, @($cardOpacitySlider))
+    Assert ($read.Invoke($null, @('UiCardOpacity', $null)) -eq 1000 -and
+            [double]$application.Resources['CardOpacity'] -eq 1 -and
+            [Math]::Abs($testCard.Children[1].Opacity - 1) -lt 0.0001) 'Card opacity reset failed'
+    $set.Invoke($null, @('UiSidebarOpacity', 500, $null))
+    Assert ([double]$application.Resources['SidebarOpacity'] -eq 0.5 -and
+            [Math]::Abs($sidebarProbe.Opacity - 0.5) -lt 0.0001) 'Sidebar opacity did not update sidebar backgrounds'
+    $reset.Invoke($null, @($sidebarOpacitySlider))
+    Assert ($read.Invoke($null, @('UiSidebarOpacity', $null)) -eq 1000 -and
+            [double]$application.Resources['SidebarOpacity'] -eq 1 -and
+            [Math]::Abs($sidebarProbe.Opacity - 1) -lt 0.0001) 'Sidebar opacity reset failed'
+    $testWindow.Close()
     foreach ($name in @('CardVideo', 'CheckVideoAudio', 'PanVideoVolume', 'SliderVideoVolume', 'BtnVideoOpen', 'BtnVideoRefresh', 'BtnVideoClear')) {
         Assert ($null -ne $setupUI.FindName($name)) "Missing video background control: $name"
     }
-    $setupCards = @($setupUI.FindName('PanMain').Children)
     $backgroundCard = $setupUI.FindName('CardBackground')
     $videoCard = $setupUI.FindName('CardVideo')
     $musicCard = $setupUI.FindName('CardMusic')

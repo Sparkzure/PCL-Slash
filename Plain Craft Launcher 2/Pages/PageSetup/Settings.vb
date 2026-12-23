@@ -124,6 +124,8 @@ Public Class Settings
         New Setting("ToolUpdateSnapshotLast", "", Source:=Sources.Registry),
         New Setting("ToolMinigameCompleted", "[]", Source:=Sources.Registry, Encrypted:=True),
         New Setting("UiLauncherTransparent", 600, OnChanged:=Sub(Value As Integer) If FrmMain IsNot Nothing Then FrmMain.Opacity = Value / 1000 + 0.4), '避免与 PCL1 设置冲突（UiLauncherOpacity）
+        New Setting("UiCardOpacity", 1000, OnChanged:=Sub(Value As Integer) MyCard.RefreshCardOpacity(Value)),
+        New Setting("UiSidebarOpacity", 1000, OnChanged:=Sub(Value As Integer) FormMain.RefreshSidebarOpacity(Value)),
         New Setting("UiThemeCustomHue", 180),
         New Setting("UiThemeCustomSaturation", 80),
         New Setting("UiThemeCustomGradient", 90),

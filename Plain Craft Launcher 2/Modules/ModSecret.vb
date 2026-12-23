@@ -196,6 +196,8 @@ Friend Module ModSecret
                 Color8 = Accent * 0.03 + New MyColor("#1E2835") * 0.97
             End If
             ThemeRefreshSurfaces()
+            MyCard.RefreshCardOpacity(Settings.Get(Of Integer)("UiCardOpacity"))
+            FormMain.RefreshSidebarOpacity(Settings.Get(Of Integer)("UiSidebarOpacity"))
             ColorBg0 = If(IsDarkTheme, New MyColor("#4F5E73") * 0.8 + Color3 * 0.2, Color4 * 0.4 + Color5 * 0.4 + ColorGray4 * 0.2)
             ColorBg1 = New MyColor(190, Color7)
 

@@ -61,6 +61,14 @@ Public Class MyCard
     End Property
     Public Shared ReadOnly TitleProperty As DependencyProperty = DependencyProperty.Register("Title", GetType(String), GetType(MyCard), New PropertyMetadata(""))
 
+    ''' <summary>
+    ''' 按百分比更新所有卡片的背景不透明度。
+    ''' </summary>
+    Public Shared Sub RefreshCardOpacity(Value As Integer)
+        If Application.Current Is Nothing Then Return
+        Application.Current.Resources("CardOpacity") = Math.Max(0, Math.Min(1000, Value)) / 1000
+    End Sub
+
     'UI 建立
     Public Sub New()
         MainChrome = New MyDropShadow With {
@@ -69,6 +77,7 @@ Public Class MyCard
         Children.Insert(0, MainChrome)
         MainBorder = New Border With {.CornerRadius = New CornerRadius(5), .IsHitTestVisible = False}
         MainBorder.SetResourceReference(Border.BackgroundProperty, "ColorBrushCardBackground")
+        MainBorder.SetResourceReference(Border.OpacityProperty, "CardOpacity")
         Children.Insert(1, MainBorder)
         MainGrid = New Grid
         Children.Add(MainGrid)

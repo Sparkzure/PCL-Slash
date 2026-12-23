@@ -644,7 +644,9 @@ Refresh:
     Private Sub SliderLoad()
         SliderMusicVolume.GetHintText = Function(v) Math.Ceiling(v * 0.1) & "%"
         SliderVideoVolume.GetHintText = Function(v) Math.Ceiling(v * 0.1) & "%"
-        SliderLauncherTransparent.GetHintText = Function(v) Math.Round(40 + v * 0.1) & "%"
+        SliderWindowOpacity.GetHintText = Function(v) Math.Round(40 + v * 0.1) & "%"
+        SliderCardOpacity.GetHintText = Function(v) Math.Round(v * 0.1) & "%"
+        SliderSidebarOpacity.GetHintText = Function(v) Math.Round(v * 0.1) & "%"
         SliderLauncherHue.GetHintText = Function(v) v & "°"
         SliderLauncherSat.GetHintText = Function(v) v & "%"
         SliderLauncherDelta.GetHintText =

@@ -1280,6 +1280,10 @@ Public Class FormMain
             AniStop("FrmMain LeftChange")
         End If
     End Sub
+    Public Shared Sub RefreshSidebarOpacity(Value As Integer)
+        If Application.Current Is Nothing Then Return
+        Application.Current.Resources("SidebarOpacity") = Math.Max(0, Math.Min(1000, Value)) / 1000
+    End Sub
 
 #End Region
 
