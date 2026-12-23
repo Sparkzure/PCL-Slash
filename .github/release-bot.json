@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "tag": "v2.14.1.2-beta.2",
-  "channel": "snapshot",
-  "versionCode": 427
+  "tag": "v2.14.1.2",
+  "channel": "release",
+  "versionCode": 428
 }
