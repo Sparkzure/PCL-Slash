@@ -96,7 +96,7 @@ jobs:
             [IO.File]::WriteAllText("dist/$baseName.exe.sha256", "$exeHash  $exeName`n", [Text.UTF8Encoding]::new($false))
           } else {
             $archive = "dist/$baseName.zip"
-            Compress-Archive -LiteralPath $exe, 'README.md', 'LICENCE' -DestinationPath $archive
+            Compress-Archive -LiteralPath $exe, 'USER_AGREEMENT.md' -DestinationPath $archive
             $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
             [IO.File]::WriteAllText("$archive.sha256", "$hash  $([IO.Path]::GetFileName($archive))`n", [Text.UTF8Encoding]::new($false))
           }
