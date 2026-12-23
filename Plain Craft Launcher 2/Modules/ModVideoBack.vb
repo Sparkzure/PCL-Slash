@@ -44,9 +44,17 @@ Public Module ModVideoBack
         If Back Is Nothing Then Return
         AddHandler Back.VideoOpened, AddressOf OnVideoOpened
         AddHandler Back.VideoFailed, AddressOf OnVideoFailed
-        Back.IsMuted = Not Settings.Get(Of Boolean)("UiVideoAudio")
         Back.Volume = GetVideoVolume()
+        ApplyVideoAudioMute()
         _Initialized = True
+    End Sub
+
+    ''' <summary>
+    ''' 根据视频声音开关与游戏运行状态更新播放器静音状态。
+    ''' </summary>
+    Private Sub ApplyVideoAudioMute()
+        If FrmMain Is Nothing OrElse FrmMain.VideoBack Is Nothing Then Return
+        FrmMain.VideoBack.IsMuted = Not Settings.Get(Of Boolean)("UiVideoAudio") OrElse ModWatcher.HasRunningMinecraft
     End Sub
 
     ''' <summary>
@@ -74,8 +82,8 @@ Public Module ModVideoBack
             Logger.Info($"加载背景视频：{Address}")
             _CurrentVideo = Address
             _NotifyOnOpen = IsHint
-            FrmMain.VideoBack.IsMuted = Not Settings.Get(Of Boolean)("UiVideoAudio")
             FrmMain.VideoBack.Volume = GetVideoVolume()
+            ApplyVideoAudioMute()
             FrmMain.VideoBack.LoadVideo(Address)
         Catch ex As Exception
             _NotifyOnOpen = False
@@ -135,7 +143,7 @@ Public Module ModVideoBack
         FrmMain.VideoBack.Volume = GetVideoVolume()
         If Not AudioOn Then FrmMain.VideoBack.IsMuted = True
         ModMusic.MusicHandleVideoAudioChanged(AudioOn)
-        If AudioOn Then FrmMain.VideoBack.IsMuted = False
+        ApplyVideoAudioMute()
     End Sub
 
     ''' <summary>
@@ -144,6 +152,26 @@ Public Module ModVideoBack
     Public Sub VideoVolumeChanged(Value As Object)
         If FrmMain Is Nothing OrElse FrmMain.VideoBack Is Nothing Then Return
         FrmMain.VideoBack.Volume = Math.Max(0, Math.Min(1, CInt(Value) / 1000.0))
+    End Sub
+
+    ''' <summary>
+    ''' 游戏启动后暂停背景视频音频，视频画面继续播放。
+    ''' </summary>
+    Public Sub VideoPauseAudioForGame()
+        ApplyVideoAudioMute()
+        If Settings.Get(Of Boolean)("UiVideoAudio") AndAlso FrmMain IsNot Nothing AndAlso FrmMain.VideoBack IsNot Nothing AndAlso ModWatcher.HasRunningMinecraft Then
+            Logger.Info("已根据设置，在启动后暂停背景视频音频")
+        End If
+    End Sub
+
+    ''' <summary>
+    ''' 游戏退出后按视频声音开关恢复背景视频音频。
+    ''' </summary>
+    Public Sub VideoResumeAudioForGame()
+        ApplyVideoAudioMute()
+        If Settings.Get(Of Boolean)("UiVideoAudio") AndAlso FrmMain IsNot Nothing AndAlso FrmMain.VideoBack IsNot Nothing AndAlso Not ModWatcher.HasRunningMinecraft Then
+            Logger.Info("已根据设置，在结束后恢复背景视频音频")
+        End If
     End Sub
 
     ''' <summary>
@@ -177,8 +205,8 @@ Public Module ModVideoBack
         Try
             _CurrentVideo = Address
             _NotifyOnOpen = False
-            FrmMain.VideoBack.IsMuted = Not Settings.Get(Of Boolean)("UiVideoAudio")
             FrmMain.VideoBack.Volume = GetVideoVolume()
+            ApplyVideoAudioMute()
             Logger.Info($"恢复背景视频：{Address}")
             FrmMain.VideoBack.LoadVideo(Address)
         Catch ex As Exception

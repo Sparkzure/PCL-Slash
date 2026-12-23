@@ -265,7 +265,6 @@ Refresh:
         Dim Suppressed = ModMusic.MusicIsSuppressedByVideo()
         CardMusic.IsEnabled = Not Suppressed
         CardMusic.IsHitTestVisible = Not Suppressed
-        CardMusic.Opacity = If(Suppressed, 0.5, 1)
         If MusicAllList IsNot Nothing AndAlso MusicAllList.Any Then
             PanMusicVolume.Visibility = Visibility.Visible
             PanMusicDetail.Visibility = Visibility.Visible

@@ -21,9 +21,18 @@ Public Class MyVideoBack
     ''' </summary>
     Public Property HasVideo As Boolean
     ''' <summary>
-    ''' 是否静音。切换时不影响已经打开的媒体。
+    ''' 是否静音。切换时立即应用到已经打开的媒体。
     ''' </summary>
-    Public Property IsMuted As Boolean = True
+    Public Property IsMuted As Boolean
+        Get
+            Return _IsMuted
+        End Get
+        Set(value As Boolean)
+            If _IsMuted = value Then Return
+            _IsMuted = value
+            If _Player IsNot Nothing Then _Player.IsMuted = value
+        End Set
+    End Property
     ''' <summary>
     ''' 播放音量，范围 0 到 1。切换时立即应用到已经打开的媒体。
     ''' </summary>
@@ -40,6 +49,7 @@ Public Class MyVideoBack
     End Property
 
     Private _Player As MediaPlayer
+    Private _IsMuted As Boolean = True
     Private _Volume As Double = 1
 
     Public Event VideoOpened As EventHandler

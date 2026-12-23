@@ -39,6 +39,7 @@ Public Module ModWatcher
         ElseIf Settings.Get(Of Boolean)("UiMusicStart") Then
             RunInUi(Sub() If MusicPause() Then Logger.Info("已根据设置，在结束后暂停音乐播放"))
         End If
+        RunInUi(AddressOf ModVideoBack.VideoResumeAudioForGame)
         '启动器可见性
         Select Case Settings.Get(Of Integer)("LaunchArgumentVisible")
             Case 2

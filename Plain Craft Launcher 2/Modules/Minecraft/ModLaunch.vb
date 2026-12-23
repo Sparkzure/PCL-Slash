@@ -2193,6 +2193,7 @@ IgnoreCustomSkin:
         ElseIf Settings.Get(Of Boolean)("UiMusicStart") Then
             RunInUi(Sub() If MusicResume() Then Logger.Info("已根据设置，在启动后开始音乐播放"))
         End If
+        RunInUi(AddressOf ModVideoBack.VideoPauseAudioForGame)
 
         '启动器可见性
         McLaunchLog("启动器可见性：" & Settings.Get(Of Integer)("LaunchArgumentVisible"))

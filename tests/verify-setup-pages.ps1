@@ -111,7 +111,7 @@ try {
     $setupUI.VideoAudioRefreshUI()
     Assert ($videoVolume.Visibility.ToString() -eq 'Visible') 'Video volume slider is hidden while video audio is enabled'
     $setupUI.MusicRefreshUI()
-    Assert (-not $musicCard.IsEnabled -and -not $musicCard.IsHitTestVisible -and $musicCard.Opacity -lt 1) 'Video audio did not disable and dim background music'
+    Assert (-not $musicCard.IsEnabled -and -not $musicCard.IsHitTestVisible -and $musicCard.Opacity -eq 1) 'Video audio should disable background music without dimming it'
     $reset.Invoke($null, @($setupUI.FindName('CheckVideoAudio')))
     Assert ($read.Invoke($null, @('UiVideoAudio', $null)) -eq $false) 'Video audio reset failed'
     $setupUI.VideoAudioRefreshUI()
