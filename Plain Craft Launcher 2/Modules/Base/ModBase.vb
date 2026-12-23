@@ -16,10 +16,10 @@ Public Module ModBase
     Public Const SingletonMutexName As String = "PCL-Slash_SingletonMutex"
 
     '下列版本信息由版本 Bot 和发布构建维护
-    Public Const VersionBaseName As String = "2.14.1.3" '显示用版本名
+    Public Const VersionBaseName As String = "2.14.1.4" '显示用版本名
     Public Const CommitHash As String = "" 'Commit Hash，由 GitHub Workflow 自动替换
 #If RELEASE Then
-    Public Const VersionCode As Integer = 429 '正式版
+    Public Const VersionCode As Integer = 430 '正式版
 #Else
     Public Const VersionCode As Integer = 427 '快照版
 #End If
