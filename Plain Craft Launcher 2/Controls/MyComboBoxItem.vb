@@ -19,11 +19,11 @@ Public Class MyComboBoxItem
         Dim NewBackColorName As String, NewFontOpacity As Double
         Dim Time As Integer
         If IsSelected Then
-            NewBackColorName = "ColorBrush6"
+            NewBackColorName = "ColorBrushPopupItemHighlight"
             NewFontOpacity = 1
             Time = AnimationTimeIn
         ElseIf IsMouseOver Then
-            NewBackColorName = "ColorBrush8"
+            NewBackColorName = "ColorBrushPopupItemHighlight"
             NewFontOpacity = 1
             Time = AnimationTimeIn
         ElseIf IsEnabled Then

@@ -208,6 +208,9 @@ Friend Module ModSecret
             Application.Current.Resources("ColorBrush6") = New SolidColorBrush(Color6)
             Application.Current.Resources("ColorBrush7") = New SolidColorBrush(Color7)
             Application.Current.Resources("ColorBrush8") = New SolidColorBrush(Color8)
+            '下拉项悬停与选中共用同一高亮色，暗色模式在相邻层级之间取中间值以提升亮度。
+            Dim PopupItemHighlight As MyColor = If(IsDarkTheme, Color6 * 0.5 + Color5 * 0.5, Color6)
+            Application.Current.Resources("ColorBrushPopupItemHighlight") = New SolidColorBrush(PopupItemHighlight)
             Application.Current.Resources("ColorBrushBg0") = New SolidColorBrush(ColorBg0)
             Application.Current.Resources("ColorBrushBg1") = New SolidColorBrush(ColorBg1)
             Application.Current.Resources("ColorObject1") = CType(Color1, Color)

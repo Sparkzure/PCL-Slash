@@ -67,6 +67,7 @@
             <SolidColorBrush x:Key="ColorBrushBackgroundTransparentSidebar" Color="#F1FFFFFF" />
             <SolidColorBrush x:Key="ColorBrushCardBackground" Color="#F5FFFFFF" />
             <SolidColorBrush x:Key="ColorBrushPopupBackground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ColorBrushPopupItemHighlight">#D6F1FF</SolidColorBrush>
             <SolidColorBrush x:Key="ColorBrushDialogBackground" Color="#FBFBFB" />
             <SolidColorBrush x:Key="ColorBrushTitleSelected" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ColorBrushTitleText" Color="#F0FAFF" />

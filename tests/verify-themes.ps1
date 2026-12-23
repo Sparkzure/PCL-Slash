@@ -186,13 +186,14 @@ try {
     if (($colors.Values | Select-Object -Unique).Count -lt 12) { throw 'Theme switching did not change palettes' }
     # Existing controls must update in place in both directions, including popups and disabled fields.
     $refresh.Invoke($null, @('tianyi-blue'))
-    $surfaceKeys = @('ColorBrushCardBackground', 'ColorBrushPopupBackground', 'ColorBrushDialogBackground',
+    $surfaceKeys = @('ColorBrushCardBackground', 'ColorBrushPopupBackground', 'ColorBrushPopupItemHighlight', 'ColorBrushDialogBackground',
         'ColorBrushHalfWhite', 'ColorBrushSemiWhite', 'ColorBrushBackgroundTransparentSidebar',
         'ColorBrushTitleSelected', 'ColorBrushTitleText', 'ColorBrushOnAccent', 'ColorBrushRedBack', 'ColorBrushRedDark', 'ColorBrushRedLight') +
         @(1..8 | ForEach-Object { 'ColorBrushGray' + $_ }) +
         @('Blue', 'Red', 'Yellow' | ForEach-Object { 'ColorBrushHint' + $_ + 'Background'; 'ColorBrushHint' + $_ + 'Text' })
     $lightSurfaces = @{}
     foreach ($key in $surfaceKeys) { $lightSurfaces[$key] = $application.Resources[$key].ToString() }
+    if ($lightSurfaces['ColorBrushPopupItemHighlight'] -ne $application.Resources['ColorBrush6'].ToString()) { throw 'Light dropdown highlight does not match the selected color' }
     $button = [Activator]::CreateInstance($assembly.GetType('PCL.MyButton'))
     $textBox = [Activator]::CreateInstance($assembly.GetType('PCL.MyTextBox'))
     $textBox.Style = $application.Resources[$textBox.GetType()]
@@ -241,6 +242,23 @@ try {
     if ($button.FindName('PanFore').Background.ToString() -ne $application.Resources['ColorBrushHalfWhite'].ToString()) { throw 'An existing button retained its light surface' }
     if ($textBox.Background.ToString() -ne $application.Resources['ColorBrushGray6'].ToString()) { throw 'A disabled field retained its light surface' }
     if ($popupPanel.Children[0].Background.ToString() -ne $application.Resources['ColorBrushPopupBackground'].ToString()) { throw 'Combo popup retained its light surface' }
+    # Fading between transparent and a dark brush must keep the visible RGB channels instead of interpolating through white.
+    $animationType = $assembly.GetType('PCL.ModAnimation')
+    $aaColor = @($animationType.GetMethods() | Where-Object {
+        $_.Name -eq 'AaColor' -and $_.GetParameters().Count -eq 7 -and $_.GetParameters()[2].ParameterType -eq [string]
+    })[0]
+    if ($null -eq $aaColor) { throw 'Resource-based color animation was not found' }
+    $fadeIn = [Windows.Controls.Border]::new()
+    $fadeIn.Background = [Windows.Media.Brushes]::Transparent
+    $fadeInAnimation = $aaColor.Invoke($null, @($fadeIn, [Windows.Controls.Border]::BackgroundProperty, 'ColorBrush6', 100, 0, $null, $false))
+    $targetColor = $application.Resources['ColorBrush6'].Color
+    $startColor = $fadeIn.Background.Color
+    if ($startColor.A -ne 0 -or $startColor.R -ne $targetColor.R -or $startColor.G -ne $targetColor.G -or $startColor.B -ne $targetColor.B) { throw 'Color fade-in did not start with the target RGB values' }
+    if ($fadeInAnimation.Value.A -ne 255 -or $fadeInAnimation.Value.R -ne 0 -or $fadeInAnimation.Value.G -ne 0 -or $fadeInAnimation.Value.B -ne 0) { throw 'Color fade-in animated RGB channels through white' }
+    $fadeOut = [Windows.Controls.Border]::new()
+    $fadeOut.Background = $application.Resources['ColorBrush6']
+    $fadeOutAnimation = $aaColor.Invoke($null, @($fadeOut, [Windows.Controls.Border]::BackgroundProperty, 'ColorBrushTransparent', 100, 0, $null, $false))
+    if ($fadeOutAnimation.Value.A -ne -255 -or $fadeOutAnimation.Value.R -ne 0 -or $fadeOutAnimation.Value.G -ne 0 -or $fadeOutAnimation.Value.B -ne 0) { throw 'Color fade-out animated RGB channels through white' }
     if ($tooltip.Background.ToString() -ne $application.Resources['ColorBrushPopupBackground'].ToString()) { throw 'Native tooltip did not use the dark application style' }
     if (-not $tooltipType::GetUseModernTooltip($tipOwner)) { throw 'Night mode disabled modern tooltip animations' }
     # Exercise the actual component popup and animation clocks without moving the user's mouse.
@@ -348,6 +366,12 @@ try {
         Set-DarkMode $true
         if ($getSetting.Invoke($null, @('UiThemeSelected', $null)) -cne $key -or $themeType.GetField('CurrentTheme').GetValue($null) -cne $key) { throw "Dark mode changed the selected theme: $key" }
         $darkAccents[$key] = $application.Resources['ColorObject3'].ToString()
+        $highlightLuminance = Get-Luminance $application.Resources['ColorBrushPopupItemHighlight'].Color
+        $selectedLuminance = Get-Luminance $application.Resources['ColorBrush6'].Color
+        $brightLuminance = Get-Luminance $application.Resources['ColorBrush5'].Color
+        if ($highlightLuminance -le $selectedLuminance -or $highlightLuminance -ge $brightLuminance) { throw "Dark $key dropdown highlight is not brighter than the selected color" }
+        $textLuminance = Get-Luminance $application.Resources['ColorBrush3'].Color
+        if (([Math]::Max($textLuminance, $highlightLuminance) + 0.05) / ([Math]::Min($textLuminance, $highlightLuminance) + 0.05) -lt 4.5) { throw "Dark $key dropdown highlight text contrast is too low" }
         foreach ($pair in @(@('ColorBrush1', 'ColorBrushCardBackground'), @('ColorBrush2', 'ColorBrushCardBackground'),
             @('ColorBrush3', 'ColorBrushCardBackground'), @('ColorBrush4', 'ColorBrushCardBackground'),
             @('ColorBrushOnAccent', 'ColorBrush3'))) {
@@ -356,6 +380,7 @@ try {
             if (([Math]::Max($a, $b) + 0.05) / ([Math]::Min($a, $b) + 0.05) -lt 4.5) { throw "Dark $key text contrast is too low: $pair" }
         }
         Set-DarkMode $false
+        if ($application.Resources['ColorBrushPopupItemHighlight'].ToString() -ne $application.Resources['ColorBrush6'].ToString()) { throw "Turning off dark mode did not restore the dropdown highlight for $key" }
         if ($key -ne 'funny-rainbow' -and $application.Resources['ColorObject3'].ToString() -cne $lightAccent) { throw "Turning off dark mode did not restore $key" }
         Set-DarkMode $true
     }
@@ -370,6 +395,11 @@ try {
         $a = Get-Luminance $application.Resources['ColorBrush3'].Color
         $b = Get-Luminance $application.Resources['ColorBrushCardBackground'].Color
         if (([Math]::Max($a, $b) + 0.05) / ([Math]::Min($a, $b) + 0.05) -lt 4.5) { throw 'Dark custom-theme text is unreadable at slider extremes' }
+        $highlightLuminance = Get-Luminance $application.Resources['ColorBrushPopupItemHighlight'].Color
+        $selectedLuminance = Get-Luminance $application.Resources['ColorBrush6'].Color
+        $brightLuminance = Get-Luminance $application.Resources['ColorBrush5'].Color
+        if ($highlightLuminance -le $selectedLuminance -or $highlightLuminance -ge $brightLuminance) { throw 'Dark custom-theme dropdown highlight is not brighter than the selected color' }
+        if (([Math]::Max($a, $highlightLuminance) + 0.05) / ([Math]::Min($a, $highlightLuminance) + 0.05) -lt 4.5) { throw 'Dark custom-theme dropdown highlight text is unreadable at slider extremes' }
     }
     foreach ($key in $customBeforeDarkProbe.Keys) { $entries[$key].Set($customBeforeDarkProbe[$key], $null) }
     $refresh.Invoke($null, @('custom'))

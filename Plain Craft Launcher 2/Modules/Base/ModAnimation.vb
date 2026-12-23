@@ -391,7 +391,16 @@ Public Module ModAnimation
     ''' <returns></returns>
     ''' <remarks></remarks>
     Public Function AaColor(Obj As FrameworkElement, Prop As DependencyProperty, Res As String, Optional Time As Integer = 400, Optional Delay As Integer = 0, Optional Ease As AniEase = Nothing, Optional After As Boolean = False) As AniData
-        Return New AniData With {.TypeMain = AniType.Color, .TimeTotal = Time, .Ease = If(Ease, New AniEaseLinear), .Obj = {Obj, Prop, Res}, .Value = New MyColor(Application.Current.FindResource(Res)) - New MyColor(Obj.GetValue(Prop)), .IsAfter = After, .TimeFinished = -Delay, .ValueLast = New MyColor(0, 0, 0, 0)}
+        Dim OldColor As New MyColor(Obj.GetValue(Prop))
+        Dim NewColor As New MyColor(Application.Current.FindResource(Res))
+        '透明端的 RGB 不参与显示，但直接插值 ARGB 会在暗色界面经过白色。让透明端沿用另一端颜色，只改变透明度。
+        If OldColor.A = 0 AndAlso NewColor.A > 0 Then
+            OldColor = New MyColor(0, NewColor)
+            Obj.SetValue(Prop, If(Prop.PropertyType.Name = "Color", CType(OldColor, Color), CType(OldColor, SolidColorBrush)))
+        ElseIf NewColor.A = 0 AndAlso OldColor.A > 0 Then
+            NewColor = New MyColor(0, OldColor)
+        End If
+        Return New AniData With {.TypeMain = AniType.Color, .TimeTotal = Time, .Ease = If(Ease, New AniEaseLinear), .Obj = {Obj, Prop, Res}, .Value = NewColor - OldColor, .IsAfter = After, .TimeFinished = -Delay, .ValueLast = New MyColor(0, 0, 0, 0)}
     End Function
 
     'Scale
