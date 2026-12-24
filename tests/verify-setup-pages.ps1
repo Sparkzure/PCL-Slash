@@ -176,6 +176,18 @@ try {
     $videoFiles = @($videoModule.GetMethod('EnumerateVideoFiles').Invoke($null, @()))
     Assert ($videoFiles.Count -eq 2 -and
             (@($videoFiles | ForEach-Object { [IO.Path]::GetFileName($_) } | Sort-Object) -join ',') -ceq 'clip.MP4,clip.WMV') 'Video scan did not recurse with supported extensions only'
+    $shouldMute = $videoModule.GetMethod('ShouldMuteVideoAudio', [Reflection.BindingFlags]'Static, NonPublic')
+    $hasRunningMinecraft = $assembly.GetType('PCL.ModWatcher').GetField('HasRunningMinecraft')
+    $hasRunningMinecraft.SetValue($null, $false)
+    $entries['UiVideoAudio'].Set($false, $null)
+    Assert ($shouldMute.Invoke($null, @($false))) 'Disabled video audio was not muted'
+    $entries['UiVideoAudio'].Set($true, $null)
+    Assert (-not $shouldMute.Invoke($null, @($false))) 'Visible launcher muted video audio without a running game'
+    Assert ($shouldMute.Invoke($null, @($true))) 'Minimized launcher did not mute video audio'
+    $hasRunningMinecraft.SetValue($null, $true)
+    Assert ($shouldMute.Invoke($null, @($false))) 'Running game did not mute video audio'
+    $entries['UiVideoAudio'].Set($false, $null)
+    $hasRunningMinecraft.SetValue($null, $false)
     $setupUI.VideoRefreshUI($videoFiles.Count)
     Assert ($setupUI.FindName('BtnVideoClear').Visibility.ToString() -eq 'Visible') 'Video clear button is hidden when videos exist'
     $setupUI.VideoRefreshUI(0)

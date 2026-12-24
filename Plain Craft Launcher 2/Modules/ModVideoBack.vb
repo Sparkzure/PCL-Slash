@@ -50,12 +50,16 @@ Public Module ModVideoBack
     End Sub
 
     ''' <summary>
-    ''' 根据视频声音开关与游戏运行状态更新播放器静音状态。
+    ''' 根据视频声音开关、游戏运行与启动器最小化状态更新播放器静音状态。
     ''' </summary>
     Private Sub ApplyVideoAudioMute()
         If FrmMain Is Nothing OrElse FrmMain.VideoBack Is Nothing Then Return
-        FrmMain.VideoBack.IsMuted = Not Settings.Get(Of Boolean)("UiVideoAudio") OrElse ModWatcher.HasRunningMinecraft
+        FrmMain.VideoBack.IsMuted = ShouldMuteVideoAudio(FrmMain.WindowState = WindowState.Minimized)
     End Sub
+
+    Private Function ShouldMuteVideoAudio(IsMinimized As Boolean) As Boolean
+        Return Not Settings.Get(Of Boolean)("UiVideoAudio") OrElse ModWatcher.HasRunningMinecraft OrElse IsMinimized
+    End Function
 
     ''' <summary>
     ''' 刷新背景视频及设置页 UI。
@@ -169,9 +173,17 @@ Public Module ModVideoBack
     ''' </summary>
     Public Sub VideoResumeAudioForGame()
         ApplyVideoAudioMute()
-        If Settings.Get(Of Boolean)("UiVideoAudio") AndAlso FrmMain IsNot Nothing AndAlso FrmMain.VideoBack IsNot Nothing AndAlso Not ModWatcher.HasRunningMinecraft Then
+        If Settings.Get(Of Boolean)("UiVideoAudio") AndAlso FrmMain IsNot Nothing AndAlso FrmMain.VideoBack IsNot Nothing AndAlso
+           Not ModWatcher.HasRunningMinecraft AndAlso FrmMain.WindowState <> WindowState.Minimized Then
             Logger.Info("已根据设置，在结束后恢复背景视频音频")
         End If
+    End Sub
+
+    ''' <summary>
+    ''' 启动器最小化时静音背景视频，恢复后按声音开关与游戏状态重新判断。
+    ''' </summary>
+    Public Sub VideoWindowStateChanged()
+        ApplyVideoAudioMute()
     End Sub
 
     ''' <summary>

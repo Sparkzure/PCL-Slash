@@ -338,6 +338,9 @@ Public Class FormMain
     Private Sub BtnTitleMin_Click() Handles BtnTitleMin.Click
         WindowState = WindowState.Minimized
     End Sub
+    Private Sub FormMain_StateChanged(sender As Object, e As EventArgs) Handles Me.StateChanged
+        ModVideoBack.VideoWindowStateChanged()
+    End Sub
 
     '背景图片与标题栏
     Public Shared Sub UpdateBackgroundAndTitleBar(Value) '从设置更新
